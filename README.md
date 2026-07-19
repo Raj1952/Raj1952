@@ -1,5 +1,5 @@
 # 💫 About Me:
-👨‍💻 Rajvardhan Ajitrao Jagtap<br>CS Student | AI/ML Enthusiast | Cloud Explorer<br><br>🎓 Education: 3rd Year CSE at Rajarambapu Institute of Technology<br><br>🤖 Interests: Machine Learning, Cybercrime Intelligence, & GenAI<br><br>☁️ Certifications: AWS Academy Graduate (Cloud Computing)<br><br>🗣️ Languages: English, Marathi, Hindi, & Japanese (JLPT N5/N4 in progress)<br><br>⚡ Fun Fact: I view coding like photography—it's all about finding the right perspective.
+👨‍💻 Rajvardhan Ajitrao Jagtap<br>CS Student | AI/ML Enthusiast | Cloud Explorer<br><br>🎓 Education: Final Year CSE at Rajarambapu Institute of Technology<br><br>🤖 Interests: Machine Learning, Cybercrime Intelligence, & GenAI<br><br>☁️ Certifications: AWS Academy Graduate (Cloud Computing)<br><br>🗣️ Languages: English, Marathi, Hindi, & Japanese (JLPT N5/N4 in progress)<br><br>⚡ Fun Fact: I view coding like photography—it's all about finding the right perspective.
 
 
 ## 🌐 Socials:
