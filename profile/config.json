@@ -1,0 +1,79 @@
+{
+  "username": "Raj1952",
+  "shortName": "RAJ",
+  "fullName": "Rajvardhan Jagtap",
+  "role": "Final Year CS Engineer · AI/ML, Native Mobile & Cloud",
+  "location": "India",
+  "about": [
+    {
+      "message": "shipping CareCircle native Android + iOS apps",
+      "date": "today"
+    },
+    {
+      "message": "calibrating WorldCup26 XGBoost match forecasts",
+      "date": "this week"
+    },
+    {
+      "message": "built Locality: Mumbai ML across 137 areas",
+      "date": "last month"
+    },
+    {
+      "message": "started building on GitHub — RIT CSE",
+      "date": "Oct 2024"
+    }
+  ],
+  "stack": [
+    { "name": "Python", "slug": "python" },
+    { "name": "Kotlin", "slug": "kotlin" },
+    { "name": "Swift", "slug": "swift" },
+    { "name": "TypeScript", "slug": "typescript" },
+    { "name": "Java", "slug": "openjdk" },
+    { "name": "C", "slug": "c" },
+    { "name": "TensorFlow", "slug": "tensorflow" },
+    { "name": "scikit-learn", "slug": "scikitlearn" },
+    { "name": "Pandas", "slug": "pandas" },
+    { "name": "NumPy", "slug": "numpy" },
+    { "name": "FastAPI", "slug": "fastapi" },
+    { "name": "Streamlit", "slug": "streamlit" },
+    { "name": "Flutter", "slug": "flutter" },
+    { "name": "Firebase", "slug": "firebase" },
+    { "name": "Supabase", "slug": "supabase" },
+    { "name": "GitHub Actions", "slug": "githubactions" }
+  ],
+  "projects": [
+    {
+      "name": "CareCircle-iOS",
+      "url": "https://github.com/Raj1952/CareCircle-iOS",
+      "description": "Elderly care app connecting seniors & families with native SwiftUI and Firebase.",
+      "language": "Swift",
+      "tags": ["SwiftUI", "Firebase", "Health"]
+    },
+    {
+      "name": "CareCircle-Android",
+      "url": "https://github.com/Raj1952/CareCircle-Android",
+      "description": "Native Android companion crafted with Jetpack Compose & Material 3.",
+      "language": "Kotlin",
+      "tags": ["Compose", "Material 3", "Health"]
+    },
+    {
+      "name": "WorldCup26",
+      "url": "https://github.com/Raj1952/WorldCup26",
+      "description": "Calibrated World Cup 2026 forecasting with XGBoost, RPS & Streamlit.",
+      "language": "Python",
+      "tags": ["XGBoost", "RPS", "Streamlit"]
+    },
+    {
+      "name": "Locality",
+      "url": "https://github.com/Raj1952/Locality",
+      "description": "Mumbai business viability ML across 137 localities using OpenStreetMap.",
+      "language": "Python",
+      "tags": ["OSM", "ML", "Streamlit"]
+    }
+  ],
+  "links": [
+    { "label": "Instagram", "slug": "instagram", "url": "https://instagram.com/rajvardhan_jagtap_" },
+    { "label": "GitHub", "slug": "github", "url": "https://github.com/Raj1952" },
+    { "label": "LinkedIn", "slug": "linkedin", "url": "https://www.linkedin.com/in/rajvardhanjagtap/" },
+    { "label": "Email", "slug": "gmail", "url": "mailto:rajjagtap20320@gmail.com" }
+  ]
+}

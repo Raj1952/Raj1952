@@ -1,27 +1,19 @@
-<!-- Marigold & Carbon ASCII Particle profile cards rendered by scripts/render_profile.py
-     and refreshed daily via .github/workflows/update-profile.yml (pure Python stdlib, zero secrets).
-     Clicking the hero opens the live interactive magnetic hover particle lab (docs/index.html). -->
+<!-- Everything here is drawn as animated square-grid SVGs by profile/render.mjs
+     and auto-refreshed daily by .github/workflows/profile-cards.yml (GitHub Actions).
+     Edit only profile/config.json to customize text, projects, stack, or links. -->
 <div align="center">
-<a href="https://raj1952.github.io/Raj1952/"><img src="./cards/hero.svg" width="100%" alt="Rajvardhan Jagtap — Animated ASCII Particle Portrait (click for interactive magnetic particle mode)" /></a><br>
-<img src="./cards/marquee.svg" width="100%" alt="SwiftUI, Jetpack Compose, XGBoost, SHAP XAI, ChromaDB RAG, FastAPI, AWS Cloud, TypeScript, Streamlit, Cybercrime Intel, Firebase" /><br>
-<img src="./cards/telemetry.svg" width="100%" alt="GitHub telemetry: 144 contributions, 22 public repositories, 32 active days, 18 peak day" /><br>
-<img src="./cards/heatmap.svg" width="100%" alt="12-month GitHub contribution exposure log refreshed daily" /><br>
-<img src="./cards/activity.svg" width="100%" alt="Monthly contribution cadence and craft focus areas" /><br>
-<img src="./cards/stack.svg" width="100%" alt="Verified toolkit index across Languages, AI and Data, App and Web, Cloud and Ops" /><br>
-<img src="./cards/section-work.svg" width="100%" alt="Selected Work" /><br>
-<a href="https://github.com/Raj1952/CareCircle-iOS"><img src="./cards/repo-carecircle-ios.svg" width="33.333%" alt="CareCircle-iOS" /></a><a href="https://github.com/Raj1952/CareCircle-Android"><img src="./cards/repo-carecircle-android.svg" width="33.333%" alt="CareCircle-Android" /></a><a href="https://github.com/Raj1952/WorldCup26"><img src="./cards/repo-worldcup26.svg" width="33.333%" alt="WorldCup26" /></a><br>
-<a href="https://github.com/Raj1952/Locality"><img src="./cards/repo-locality.svg" width="33.333%" alt="Locality" /></a><a href="https://github.com/Raj1952/XCropStress"><img src="./cards/repo-xcropstress.svg" width="33.333%" alt="XCropStress" /></a><a href="https://github.com/Raj1952/slipvault"><img src="./cards/repo-slipvault.svg" width="33.333%" alt="slipvault" /></a><br>
-<img src="./cards/footer.svg" width="100%" alt="Rajvardhan Jagtap colophon" />
+<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/header-dark.svg" /><img src="./profile/cards/header-light.svg" width="100%" alt="Rajvardhan Jagtap — Final Year CS Engineer · AI/ML, Native Mobile &amp; Cloud" /></picture><br/>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/about-dark.svg" /><img src="./profile/cards/about-light.svg" width="100%" alt="About me as a git log --graph" /></picture><br/>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/stack-dark.svg" /><img src="./profile/cards/stack-light.svg" width="100%" alt="Tech stack tiles" /></picture><br/>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/stats-dark.svg" /><img src="./profile/cards/stats-light.svg" width="49%" alt="GitHub stats towers" /></picture> &nbsp; <picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/languages-dark.svg" /><img src="./profile/cards/languages-light.svg" width="49%" alt="Language waffle grid" /></picture><br/>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/streak-dark.svg" /><img src="./profile/cards/streak-light.svg" width="100%" alt="Full-year contribution streak heatmap" /></picture><br/>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/projects-heading-dark.svg" /><img src="./profile/cards/projects-heading-light.svg" width="100%" alt="Selected projects" /></picture><br/>
+<a href="https://github.com/Raj1952/CareCircle-iOS"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/project-0-dark.svg" /><img src="./profile/cards/project-0-light.svg" width="49%" alt="CareCircle-iOS" /></picture></a> &nbsp; <a href="https://github.com/Raj1952/CareCircle-Android"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/project-1-dark.svg" /><img src="./profile/cards/project-1-light.svg" width="49%" alt="CareCircle-Android" /></picture></a><br/>
+<a href="https://github.com/Raj1952/WorldCup26"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/project-2-dark.svg" /><img src="./profile/cards/project-2-light.svg" width="49%" alt="WorldCup26" /></picture></a> &nbsp; <a href="https://github.com/Raj1952/Locality"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/project-3-dark.svg" /><img src="./profile/cards/project-3-light.svg" width="49%" alt="Locality" /></picture></a><br/>
+<a href="https://instagram.com/rajvardhan_jagtap_"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/link-0-dark.svg" /><img src="./profile/cards/link-0-light.svg" width="23.5%" alt="Instagram" /></picture></a> &nbsp; <a href="https://github.com/Raj1952"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/link-1-dark.svg" /><img src="./profile/cards/link-1-light.svg" width="23.5%" alt="GitHub" /></picture></a> &nbsp; <a href="https://www.linkedin.com/in/rajvardhanjagtap/"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/link-2-dark.svg" /><img src="./profile/cards/link-2-light.svg" width="23.5%" alt="LinkedIn" /></picture></a> &nbsp; <a href="mailto:rajjagtap20320@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/link-3-dark.svg" /><img src="./profile/cards/link-3-light.svg" width="23.5%" alt="Email" /></picture></a><br/>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/footer-dark.svg" /><img src="./profile/cards/footer-light.svg" width="100%" alt="git push origin main — Everything up-to-date" /></picture>
 </div>
 
 <p align="center">
-  <sub>More builds: <a href="https://github.com/Raj1952/rag-fastapi-ollama">rag-fastapi-ollama</a> &middot; <a href="https://github.com/Raj1952/intelligent-candidate-discovery">intelligent-candidate-discovery</a> &middot; <a href="https://github.com/Raj1952/Portfolio-website">Portfolio-website</a> &middot; <a href="https://github.com/Raj1952/Modern-Loan-Prediction">Modern-Loan-Prediction</a></sub>
-</p>
-
-<p align="center">
-  <a href="https://raj1952.github.io/Raj1952/">Magnetic ASCII Lab</a> &nbsp;&middot;&nbsp;
-  <a href="https://www.linkedin.com/in/rajvardhanjagtap/">LinkedIn</a> &nbsp;&middot;&nbsp;
-  <a href="https://instagram.com/rajvardhan_jagtap_">Instagram</a> &nbsp;&middot;&nbsp;
-  <a href="mailto:rajjagtap20320@gmail.com">Email</a> &nbsp;&middot;&nbsp;
-  <a href="https://github.com/Raj1952?tab=repositories">All Repositories</a>
+  <sub>Interactive hover bonus: <a href="https://raj1952.github.io/Raj1952/">Open Magnetic ASCII Particle Lab ↗</a></sub>
 </p>
