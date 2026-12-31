@@ -609,12 +609,10 @@ async function renderStats(mode) {
   const styles = `
     ${ff}
     text{font-family:"JBM",monospace;}
-    @keyframes areaPulse{0%,100%{opacity:1;}50%{opacity:0.78;}}
+    @keyframes areaPulse{0%,100%{opacity:1;}50%{opacity:0.75;}}
     @keyframes pingAnim{0%,100%{r:7;opacity:0.28;}50%{r:13;opacity:0.06;}}
-    @keyframes xScan{0%{transform:translateX(0px);opacity:0;}8%,88%{opacity:0.45;}100%{transform:translateX(552px);opacity:0;}}
     .ping{animation:pingAnim 2.4s ease-in-out infinite;}
     .areaFill{animation:areaPulse 5s ease-in-out infinite;}
-    .xscan{animation:xScan 7s cubic-bezier(0.22,1,0.36,1) infinite;}
   `;
 
   const body = `
@@ -632,7 +630,6 @@ async function renderStats(mode) {
     <line x1="34" y1="126" x2="596" y2="126" stroke="${T.border}"/>
     ${gridLines}
     <path class="areaFill" d="${areaD}" fill="url(#areaG)"/>
-    <line class="xscan" x1="${cx0}" y1="${cyTop}" x2="${cx0}" y2="${cyBot}" stroke="${T.accentBright}" stroke-width="1" stroke-dasharray="2 3"/>
     <path d="${lineD}" fill="none" stroke="${T.accentBright}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
     ${tooltipSvg}
     ${xLabels}
@@ -808,14 +805,10 @@ async function renderRadar(mode) {
   const styles = `
     ${ff}
     text{font-family:"JBM",monospace;}
-    @keyframes rPulse{0%,100%{opacity:1;}50%{opacity:0.80;}}
-    @keyframes radarSweep{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+    @keyframes rPulse{0%,100%{opacity:1;}50%{opacity:0.82;}}
     .rPoly{animation:rPulse 5s ease-in-out infinite;}
     .gArc{animation:rPulse 4.5s ease-in-out infinite;}
-    .rBeam{transform-origin:${rcx}px ${rcy}px;animation:radarSweep 8s linear infinite;}
   `;
-  const sweepWedge =
-    `<path class="rBeam" d="M${rcx},${rcy} L${rcx},${rcy - maxR} A${maxR},${maxR} 0 0,1 ${(rcx + maxR * 0.65).toFixed(1)},${(rcy - maxR * 0.76).toFixed(1)} Z" fill="${T.accentBright}" opacity="0.14"/>`;
   const body = `
     <rect x="1" y="1" width="1278" height="282" rx="18" fill="${T.card}" stroke="${T.border}" stroke-width="2"/>
     <text x="42" y="42" font-size="14" font-weight="700" fill="${T.accentBright}">ENGINEERING RADAR</text>
@@ -824,7 +817,6 @@ async function renderRadar(mode) {
     <line x1="42" y1="56" x2="1238" y2="56" stroke="${T.border}"/>
 
     ${rings}${spokes}
-    ${sweepWedge}
     <polygon class="rPoly" points="${dataPoly}" fill="${T.accent}" fill-opacity="0.22" stroke="${T.accentBright}" stroke-width="2"/>
     ${dots}
 
@@ -1082,42 +1074,18 @@ const readme = `<!-- Electric Cobalt & Glacier Blue bklit-ui inspired profile ca
      and auto-refreshed daily by .github/workflows/profile-cards.yml (GitHub Actions).
      Edit only profile/config.json to customize text, stack, projects, or links. -->
 <div align="center">
-<a href="https://raj1952.github.io/Raj1952/">${picture("header", "100%", `${config.fullName} — ${config.role}`)}</a><br/>
-<a href="https://www.linkedin.com/in/rajvardhanjagtap/">${picture("about", "100%", "About me as a git log --graph")}</a><br/>
-<a href="https://github.com/Raj1952?tab=repositories">${picture("stack", "100%", "Tech stack tiles with original brand logos")}</a><br/>
-<a href="https://github.com/Raj1952?tab=overview">${picture("stats", "49%", "Activity area chart and GitHub KPIs")}</a> &nbsp; <a href="https://github.com/Raj1952?tab=repositories">${picture("languages", "49%", "Language donut ring chart")}</a><br/>
-<a href="https://raj1952.github.io/Raj1952/">${picture("radar", "100%", "Engineering radar, platform mix, and cadence gauge")}</a><br/>
-<a href="https://github.com/Raj1952?tab=overview">${picture("streak", "100%", "Full-year contribution streak heatmap")}</a><br/>
-<a href="https://github.com/Raj1952?tab=repositories">${picture("projects-heading", "100%", "Selected projects")}</a><br/>
+${picture("header", "100%", `${config.fullName} — ${config.role}`)}<br/>
+${picture("about", "100%", "About me as a git log --graph")}<br/>
+${picture("stack", "100%", "Tech stack tiles with original brand logos")}<br/>
+${picture("stats", "49%", "Activity area chart and GitHub KPIs")} &nbsp; ${picture("languages", "49%", "Language donut ring chart")}<br/>
+${picture("radar", "100%", "Engineering radar, platform mix, and cadence gauge")}<br/>
+${picture("streak", "100%", "Full-year contribution streak heatmap")}<br/>
+${picture("projects-heading", "100%", "Selected projects")}<br/>
 <a href="${config.projects[0].url}">${picture("project-0", "49%", config.projects[0].name)}</a> &nbsp; <a href="${config.projects[1].url}">${picture("project-1", "49%", config.projects[1].name)}</a><br/>
 <a href="${config.projects[2].url}">${picture("project-2", "49%", config.projects[2].name)}</a> &nbsp; <a href="${config.projects[3].url}">${picture("project-3", "49%", config.projects[3].name)}</a><br/>
 <a href="${config.links[0].url}">${picture("link-0", "32%", config.links[0].label)}</a> &nbsp; <a href="${config.links[1].url}">${picture("link-1", "32%", config.links[1].label)}</a> &nbsp; <a href="${config.links[2].url}">${picture("link-2", "32%", config.links[2].label)}</a><br/>
-<a href="https://github.com/Raj1952/Raj1952/commits/main">${picture("footer", "100%", "git push origin main — Everything up-to-date")}</a>
+${picture("footer", "100%", "git push origin main — Everything up-to-date")}
 </div>
-
-<details>
-<summary><b>Explore More Repositories</b></summary>
-
-| Project | Stack | Summary |
-| :--- | :--- | :--- |
-| [CareCircle-Android](https://github.com/Raj1952/CareCircle-Android) | Kotlin · Compose | Native Android companion to CareCircle-iOS |
-| [WorldCup26](https://github.com/Raj1952/WorldCup26) | Python · XGBoost | Calibrated World Cup 2026 forecasting updated daily |
-| [XCropStress](https://github.com/Raj1952/XCropStress) | Python · SHAP | Explainable AI multi-class crop stress detection |
-| [rag-fastapi-ollama](https://github.com/Raj1952/rag-fastapi-ollama) | FastAPI · ChromaDB | Multi-user RAG system with metadata profile filtering |
-| [intelligent-candidate-discovery](https://github.com/Raj1952/intelligent-candidate-discovery) | Python · NLP | Offline semantic candidate ranking engine |
-| [Modern-Loan-Prediction](https://github.com/Raj1952/Modern-Loan-Prediction) | Python · ML | Loan approval prediction pipeline |
-
-</details>
-
-<details>
-<summary><b>Education, Certifications &amp; Languages</b></summary>
-
-- **Education:** Final Year B.Tech CSE — Rajarambapu Institute of Technology, India
-- **Certification:** AWS Academy Graduate (Cloud Computing)
-- **Interests:** Machine Learning, Cybercrime Intelligence, GenAI, Native Mobile Engineering
-- **Languages:** English · Marathi · Hindi · Japanese (JLPT N5/N4 in progress)
-
-</details>
 `;
 
 await fs.writeFile(path.join(rootDir, "README.md"), readme, "utf8");
