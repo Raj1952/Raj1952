@@ -10,7 +10,7 @@
       "date": "today"
     },
     {
-      "message": "calibrating WorldCup26 XGBoost match forecasts",
+      "message": "polishing Portfolio-website & slipvault physics",
       "date": "this week"
     },
     {
@@ -23,24 +23,31 @@
     }
   ],
   "stack": [
-    { "name": "Python", "slug": "python" },
-    { "name": "Kotlin", "slug": "kotlin" },
-    { "name": "Swift", "slug": "swift" },
-    { "name": "TypeScript", "slug": "typescript" },
-    { "name": "Java", "slug": "openjdk" },
-    { "name": "C", "slug": "c" },
-    { "name": "TensorFlow", "slug": "tensorflow" },
-    { "name": "scikit-learn", "slug": "scikitlearn" },
-    { "name": "Pandas", "slug": "pandas" },
-    { "name": "NumPy", "slug": "numpy" },
-    { "name": "FastAPI", "slug": "fastapi" },
-    { "name": "Streamlit", "slug": "streamlit" },
-    { "name": "Flutter", "slug": "flutter" },
-    { "name": "Firebase", "slug": "firebase" },
-    { "name": "Supabase", "slug": "supabase" },
-    { "name": "GitHub Actions", "slug": "githubactions" }
+    { "name": "Python", "slug": "python", "darkHex": "#3776AB", "lightHex": "#3776AB" },
+    { "name": "Kotlin", "slug": "kotlin", "darkHex": "#A87FFB", "lightHex": "#7F52FF" },
+    { "name": "Swift", "slug": "swift", "darkHex": "#F05138", "lightHex": "#F05138" },
+    { "name": "TypeScript", "slug": "typescript", "darkHex": "#3178C6", "lightHex": "#3178C6" },
+    { "name": "Java", "slug": "openjdk", "darkHex": "#F89820", "lightHex": "#EA580C" },
+    { "name": "C", "slug": "c", "darkHex": "#A8B9CC", "lightHex": "#283593" },
+    { "name": "TensorFlow", "slug": "tensorflow", "darkHex": "#FF6F00", "lightHex": "#FF6F00" },
+    { "name": "scikit-learn", "slug": "scikitlearn", "darkHex": "#F7931E", "lightHex": "#F7931E" },
+    { "name": "Pandas", "slug": "pandas", "darkHex": "#E70488", "lightHex": "#150458" },
+    { "name": "NumPy", "slug": "numpy", "darkHex": "#4DABCF", "lightHex": "#013243" },
+    { "name": "FastAPI", "slug": "fastapi", "darkHex": "#00BFA5", "lightHex": "#009688" },
+    { "name": "Streamlit", "slug": "streamlit", "darkHex": "#FF4B4B", "lightHex": "#FF4B4B" },
+    { "name": "Flutter", "slug": "flutter", "darkHex": "#54C5F8", "lightHex": "#02569B" },
+    { "name": "Firebase", "slug": "firebase", "darkHex": "#FFA000", "lightHex": "#DD2C00" },
+    { "name": "Supabase", "slug": "supabase", "darkHex": "#3FCF8E", "lightHex": "#249361" },
+    { "name": "GitHub Actions", "slug": "githubactions", "darkHex": "#2088FF", "lightHex": "#2088FF" }
   ],
   "projects": [
+    {
+      "name": "Locality",
+      "url": "https://github.com/Raj1952/Locality",
+      "description": "Mumbai business viability ML across 137 localities using OpenStreetMap & Streamlit.",
+      "language": "Python",
+      "tags": ["OSM", "ML", "Streamlit"]
+    },
     {
       "name": "CareCircle-iOS",
       "url": "https://github.com/Raj1952/CareCircle-iOS",
@@ -49,31 +56,24 @@
       "tags": ["SwiftUI", "Firebase", "Health"]
     },
     {
-      "name": "CareCircle-Android",
-      "url": "https://github.com/Raj1952/CareCircle-Android",
-      "description": "Native Android companion crafted with Jetpack Compose & Material 3.",
-      "language": "Kotlin",
-      "tags": ["Compose", "Material 3", "Health"]
+      "name": "Portfolio-website",
+      "url": "https://github.com/Raj1952/Portfolio-website",
+      "description": "Personal portfolio showcasing projects, a playable game, and creative inspiration.",
+      "language": "TypeScript",
+      "tags": ["Web", "Game", "Portfolio"]
     },
     {
-      "name": "WorldCup26",
-      "url": "https://github.com/Raj1952/WorldCup26",
-      "description": "Calibrated World Cup 2026 forecasting with XGBoost, RPS & Streamlit.",
-      "language": "Python",
-      "tags": ["XGBoost", "RPS", "Streamlit"]
-    },
-    {
-      "name": "Locality",
-      "url": "https://github.com/Raj1952/Locality",
-      "description": "Mumbai business viability ML across 137 localities using OpenStreetMap.",
-      "language": "Python",
-      "tags": ["OSM", "ML", "Streamlit"]
+      "name": "slipvault",
+      "url": "https://github.com/Raj1952/slipvault",
+      "description": "Zero-gravity browser platformer crafted with crisp movement physics in TypeScript.",
+      "language": "TypeScript",
+      "tags": ["Game", "Physics", "Web"]
     }
   ],
   "links": [
-    { "label": "Instagram", "slug": "instagram", "url": "https://instagram.com/rajvardhan_jagtap_" },
-    { "label": "GitHub", "slug": "github", "url": "https://github.com/Raj1952" },
-    { "label": "LinkedIn", "slug": "linkedin", "url": "https://www.linkedin.com/in/rajvardhanjagtap/" },
-    { "label": "Email", "slug": "gmail", "url": "mailto:rajjagtap20320@gmail.com" }
+    { "label": "Instagram", "slug": "instagram", "url": "https://instagram.com/rajvardhan_jagtap_", "darkHex": "#FF2E7E", "lightHex": "#E4405F" },
+    { "label": "GitHub", "slug": "github", "url": "https://github.com/Raj1952", "darkHex": "#F1F5F9", "lightHex": "#181717" },
+    { "label": "LinkedIn", "slug": "linkedin", "url": "https://www.linkedin.com/in/rajvardhanjagtap/", "darkHex": "#3B9EFF", "lightHex": "#0A66C2" },
+    { "label": "Email", "slug": "gmail", "url": "mailto:rajjagtap20320@gmail.com", "darkHex": "#FF5B4D", "lightHex": "#EA4335" }
   ]
 }
