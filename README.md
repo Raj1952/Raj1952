@@ -1,9 +1,8 @@
-<!-- Marigold & Carbon profile cards rendered by scripts/render_profile.py (pure Python stdlib)
-     and auto-refreshed daily via .github/workflows/update-profile.yml (zero secrets).
-     Palette sampled directly from Raj's studio portrait: Void Carbon (#050507), Ivory (#F8F7F4),
-     and Marigold Saffron (#F5A623 / #FCC729). Keep rows flush with no spaces between cards. -->
+<!-- Marigold & Carbon ASCII Particle profile cards rendered by scripts/render_profile.py
+     and refreshed daily via .github/workflows/update-profile.yml (pure Python stdlib, zero secrets).
+     Clicking the hero opens the live interactive magnetic hover particle lab (docs/index.html). -->
 <div align="center">
-<img src="./cards/hero.svg" width="100%" alt="Rajvardhan Jagtap — CS Engineer, AI/ML, Native Mobile, and Cloud" /><br>
+<a href="https://raj1952.github.io/Raj1952/"><img src="./cards/hero.svg" width="100%" alt="Rajvardhan Jagtap — Animated ASCII Particle Portrait (click for interactive magnetic particle mode)" /></a><br>
 <img src="./cards/marquee.svg" width="100%" alt="SwiftUI, Jetpack Compose, XGBoost, SHAP XAI, ChromaDB RAG, FastAPI, AWS Cloud, TypeScript, Streamlit, Cybercrime Intel, Firebase" /><br>
 <img src="./cards/telemetry.svg" width="100%" alt="GitHub telemetry: 144 contributions, 22 public repositories, 32 active days, 18 peak day" /><br>
 <img src="./cards/heatmap.svg" width="100%" alt="12-month GitHub contribution exposure log refreshed daily" /><br>
@@ -20,6 +19,7 @@
 </p>
 
 <p align="center">
+  <a href="https://raj1952.github.io/Raj1952/">Magnetic ASCII Lab</a> &nbsp;&middot;&nbsp;
   <a href="https://www.linkedin.com/in/rajvardhanjagtap/">LinkedIn</a> &nbsp;&middot;&nbsp;
   <a href="https://instagram.com/rajvardhan_jagtap_">Instagram</a> &nbsp;&middot;&nbsp;
   <a href="mailto:rajjagtap20320@gmail.com">Email</a> &nbsp;&middot;&nbsp;

@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT / "data" / "github_data.json"
 PORTRAIT_PATH = ROOT / "data" / "portrait_cutout.png"
+ASCII_GRID_PATH = ROOT / "data" / "ascii_color_grid.json"
 CARDS_DIR = ROOT / "cards"
 
 # ── Palette: Marigold & Carbon (eyedropped from Raj's portrait) ──────────────
@@ -130,11 +131,67 @@ def aperture_ticks(cx: float, cy: float, r_in: float, r_out: float, count: int =
     return "".join(lines)
 
 
+def render_ascii_particles(grid: dict, x0: float, y0: float, cell_w: float, cell_h: float) -> tuple[str, str]:
+    """Partition ASCII glyphs into 16 interleaved particle layers so scatter looks organic (no square tiles!)."""
+    import math
+
+    layers: dict[int, list[str]] = {i: [] for i in range(16)}
+
+    for row in grid["cells"]:
+        ry = row["y"]
+        py = y0 + ry * cell_h
+        for x, ch, col in row["items"]:
+            # Interleaved deterministic hash spreads every layer evenly across the entire portrait!
+            cid = (x * 7 + ry * 13 + (x ^ ry)) % 16
+            px = x0 + x * cell_w
+            layers[cid].append(
+                f'<text x="{px:.1f}" y="{py:.1f}" fill="{col}">{esc(ch)}</text>'
+            )
+
+    css_parts = []
+    svg_parts = []
+    for cid in range(16):
+        if not layers[cid]:
+            continue
+        ang = (cid / 16.0) * math.tau + 0.35
+        dist = 54 + (cid % 4) * 24
+        dx = math.cos(ang) * dist
+        dy = math.sin(ang) * dist
+        rot = ((cid % 5) - 2) * 5
+        dur = 0.90 + (cid % 4) * 0.16
+        delay = (cid % 5) * 0.06
+        w_dx = ((cid % 2) * 2 - 1) * 1.15
+        w_dy = (((cid // 2) % 2) * 2 - 1) * 0.85
+        w_dur = 4.0 + (cid % 5) * 0.55
+
+        css_parts.append(
+            f"@keyframes gather{cid} {{"
+            f" 0% {{ transform: translate({dx:.1f}px,{dy:.1f}px) rotate({rot}deg); opacity: 0.35; }}"
+            f" 72% {{ transform: translate({-dx*0.03:.1f}px,{-dy*0.03:.1f}px) rotate(0deg); opacity: 1; }}"
+            f" 100% {{ transform: translate(0px,0px) rotate(0deg); opacity: 1; }}"
+            f" }}"
+            f"@keyframes mag{cid} {{"
+            f" 0%, 100% {{ transform: translate(0px,0px); }}"
+            f" 50% {{ transform: translate({w_dx:.1f}px,{w_dy:.1f}px); }}"
+            f" }}"
+            f".cl{cid} {{ transform-box: fill-box; transform-origin: center; "
+            f"animation: gather{cid} {dur:.2f}s cubic-bezier(0.16,1,0.3,1) {delay:.2f}s both, "
+            f"mag{cid} {w_dur:.2f}s ease-in-out {dur+delay+0.15:.2f}s infinite; }}"
+        )
+        svg_parts.append(f'<g class="cl{cid}">{"".join(layers[cid])}</g>')
+
+    return "\n".join(css_parts), "".join(svg_parts)
+
+
 def render_hero(data: dict) -> str:
     u = data["user"]
     c = data["contributions"]
     updated = data.get("updated_at", "")
-    portrait_b64 = base64.b64encode(PORTRAIT_PATH.read_bytes()).decode("ascii")
+    grid = json.loads(ASCII_GRID_PATH.read_text(encoding="utf-8"))["svg"]
+
+    particle_css, particle_svg = render_ascii_particles(
+        grid, x0=33.0, y0=66.0, cell_w=5.42, cell_h=6.88
+    )
 
     styles = f"""
       .sans {{ font-family: {SANS}; }}
@@ -144,7 +201,7 @@ def render_hero(data: dict) -> str:
         to {{ stroke-dashoffset: 0; }}
       }}
       @keyframes haloPulse {{
-        0%, 100% {{ opacity: 0.78; }}
+        0%, 100% {{ opacity: 0.72; }}
         50% {{ opacity: 1.0; }}
       }}
       @keyframes livePulse {{
@@ -157,6 +214,10 @@ def render_hero(data: dict) -> str:
         75% {{ opacity: 0.9; }}
         100% {{ transform: translateX(600px); opacity: 0; }}
       }}
+      @keyframes pillGlow {{
+        0%, 100% {{ stroke-opacity: 0.5; }}
+        50% {{ stroke-opacity: 1.0; }}
+      }}
       .beam {{
         stroke-dasharray: 240 2420;
         animation: beamMove 9s linear infinite;
@@ -164,6 +225,8 @@ def render_hero(data: dict) -> str:
       .halo {{ animation: haloPulse 6.5s ease-in-out infinite; }}
       .live {{ animation: livePulse 2s ease-in-out infinite; }}
       .sweep {{ animation: lineSweep 5.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }}
+      .pillglow {{ animation: pillGlow 2.8s ease-in-out infinite; }}
+      {particle_css}
     """
 
     defs = f"""
@@ -171,9 +234,9 @@ def render_hero(data: dict) -> str:
         <pattern id="microDot" width="22" height="22" patternUnits="userSpaceOnUse">
           <circle cx="1.5" cy="1.5" r="0.7" fill="#1C202B"/>
         </pattern>
-        <radialGradient id="saffronHalo" cx="50%" cy="48%" r="50%">
-          <stop offset="0%" stop-color="{MARIGOLD}" stop-opacity="0.34"/>
-          <stop offset="46%" stop-color="{SAFFRON}" stop-opacity="0.13"/>
+        <radialGradient id="saffronHalo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="{MARIGOLD}" stop-opacity="0.30"/>
+          <stop offset="48%" stop-color="{SAFFRON}" stop-opacity="0.11"/>
           <stop offset="100%" stop-color="{VOID}" stop-opacity="0"/>
         </radialGradient>
         <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="1">
@@ -192,73 +255,56 @@ def render_hero(data: dict) -> str:
           <stop offset="50%" stop-color="{MARIGOLD}" stop-opacity="1"/>
           <stop offset="100%" stop-color="{MARIGOLD}" stop-opacity="0"/>
         </linearGradient>
-        <linearGradient id="bottomFade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="{VOID}" stop-opacity="0"/>
-          <stop offset="100%" stop-color="{VOID}" stop-opacity="0.95"/>
-        </linearGradient>
         <clipPath id="heroClip">
           <rect x="1" y="1" width="958" height="388" rx="13.5"/>
         </clipPath>
         <clipPath id="ruleClip">
           <rect x="368" y="198" width="552" height="3"/>
         </clipPath>
+        <clipPath id="asciiBox">
+          <rect x="12" y="48" width="312" height="292" rx="8"/>
+        </clipPath>
       </defs>
     """
 
-    # Subtle photography/exposure metadata texture behind portrait
-    outer_ticks = aperture_ticks(174, 186, 134, 146, 48)
-    inner_ticks = aperture_ticks(174, 186, 108, 114, 24)
+    outer_ticks = aperture_ticks(174, 194, 134, 146, 48)
+    inner_ticks = aperture_ticks(174, 194, 108, 114, 24)
 
     body = f"""
       {defs}
-      <!-- Outer carbon canvas -->
       <rect x="0.5" y="0.5" width="959" height="389" rx="14" fill="{VOID}" stroke="{HAIRLINE}"/>
 
       <g clip-path="url(#heroClip)">
-        <!-- Subtle architectural dot field on right side -->
         <rect x="336" y="0" width="624" height="390" fill="url(#microDot)" opacity="0.65"/>
-
-        <!-- Vertical Swiss hairline dividing portrait stage & editorial stage -->
         <line x1="336" y1="22" x2="336" y2="368" stroke="{HAIRLINE}"/>
-        <!-- Horizontal top/bottom registration rails -->
         <line x1="0" y1="42" x2="960" y2="42" stroke="{HAIRLINE}" opacity="0.7"/>
         <line x1="0" y1="346" x2="960" y2="346" stroke="{HAIRLINE}" opacity="0.7"/>
 
-        <!-- Volumetric marigold spotlight halo behind Raj -->
-        <ellipse class="halo" cx="174" cy="186" rx="176" ry="178" fill="url(#saffronHalo)"/>
+        <!-- Ambient marigold volumetric spotlight behind ASCII portrait -->
+        <ellipse class="halo" cx="174" cy="194" rx="176" ry="178" fill="url(#saffronHalo)"/>
 
-        <!-- Subtle whisper of ASCII exposure grid behind portrait -->
-        <g class="mono" font-size="8" fill="{MARIGOLD}" opacity="0.09" xml:space="preserve">
-          <text x="18" y="72">+  .  :  .  +      50mm      +  .  :  +</text>
-          <text x="18" y="124">.  :     ·         f/1.8     ·     :  .</text>
-          <text x="18" y="256">.  :               ISO400          :  .</text>
-          <text x="18" y="308">+  .  :  .  +     1/250s     +  .  :  +</text>
-        </g>
-
-        <!-- Rotating precision lens-aperture rings (pure SVG motion) -->
+        <!-- Rotating precision lens-aperture rings -->
         <g>
-          <circle cx="174" cy="186" r="140" fill="none" stroke="{HAIRLINE_HI}" stroke-width="0.9"/>
+          <circle cx="174" cy="194" r="140" fill="none" stroke="{HAIRLINE_HI}" stroke-width="0.9"/>
           {outer_ticks}
-          <animateTransform attributeName="transform" type="rotate" from="0 174 186" to="360 174 186" dur="65s" repeatCount="indefinite"/>
+          <animateTransform attributeName="transform" type="rotate" from="0 174 194" to="360 174 194" dur="65s" repeatCount="indefinite"/>
         </g>
         <g>
-          <circle cx="174" cy="186" r="112" fill="none" stroke="{SAFFRON}" stroke-width="0.8" stroke-dasharray="6 9" opacity="0.45"/>
+          <circle cx="174" cy="194" r="112" fill="none" stroke="{SAFFRON}" stroke-width="0.8" stroke-dasharray="6 9" opacity="0.4"/>
           {inner_ticks}
-          <animateTransform attributeName="transform" type="rotate" from="360 174 186" to="0 174 186" dur="42s" repeatCount="indefinite"/>
+          <animateTransform attributeName="transform" type="rotate" from="360 174 194" to="0 174 194" dur="42s" repeatCount="indefinite"/>
         </g>
 
-        <!-- Real studio cutout portrait (gaze leads straight into the headline!) -->
-        <image x="42" y="22" width="264" height="347" preserveAspectRatio="xMidYMax meet"
-               href="data:image/png;base64,{portrait_b64}"/>
-
-        <!-- Smooth vignette feathering lower torso cleanly into footer bar -->
-        <rect x="0" y="308" width="335" height="82" fill="url(#bottomFade)"/>
+        <!-- True-color ASCII Particle Portrait (gather-on-open + magnetic wave!) -->
+        <g clip-path="url(#asciiBox)" class="mono" font-size="7.1" font-weight="700" text-anchor="middle">
+          {particle_svg}
+        </g>
       </g>
 
       <!-- Top registration bar -->
       <circle cx="24" cy="21.5" r="3" fill="{SAFFRON}"/>
-      <text x="35" y="25" class="mono" font-size="9.5" font-weight="600" letter-spacing="1.6" fill="{ASH}">PORTRAIT // 01</text>
-      <text x="316" y="25" text-anchor="end" class="mono" font-size="9" letter-spacing="1.1" fill="{DIM}">50MM · F/1.8</text>
+      <text x="35" y="25" class="mono" font-size="9.5" font-weight="600" letter-spacing="1.5" fill="{ASH}">ASCII // PARTICLE RIG</text>
+      <text x="318" y="25" text-anchor="end" class="mono" font-size="9" letter-spacing="1.0" fill="{DIM}">1,077 GLYPHS</text>
 
       <circle class="live" cx="372" cy="21.5" r="3" fill="{LIVE}"/>
       <text x="383" y="25" class="mono" font-size="9.5" font-weight="600" letter-spacing="1.4" fill="{ASH}">OPEN TO WORK &amp; COLLAB</text>
@@ -266,7 +312,6 @@ def render_hero(data: dict) -> str:
 
       <!-- Editorial typography column -->
       <text x="368" y="80" class="mono" font-size="10.2" font-weight="600" letter-spacing="2.2" fill="{SAFFRON}">CS ENGINEER  ·  AI / ML  ·  MOBILE  ·  CLOUD</text>
-
       <text x="366" y="136" class="sans" font-size="54" font-weight="800" letter-spacing="-2.1" fill="{IVORY}">RAJVARDHAN</text>
       <text x="366" y="186" class="sans" font-size="54" font-weight="800" letter-spacing="-2.1" fill="url(#surnameGrad)">JAGTAP<tspan fill="{IVORY}">.</tspan></text>
 
@@ -276,30 +321,27 @@ def render_hero(data: dict) -> str:
         <rect class="sweep" x="368" y="198.2" width="160" height="2" fill="url(#ruleGlint)"/>
       </g>
 
-      <!-- Crisp human pitch -->
       <text x="368" y="232" class="sans" font-size="15.5" font-weight="400" fill="{ASH}">Final-year CSE student building <tspan fill="{IVORY}" font-weight="600">calm mobile apps</tspan>, <tspan fill="{IVORY}" font-weight="600">explainable ML</tspan>,</text>
       <text x="368" y="255" class="sans" font-size="15.5" font-weight="400" fill="{ASH}">and <tspan fill="{IVORY}" font-weight="600">cloud-backed systems</tspan> — with a photographer’s eye for clarity.</text>
 
-      <!-- Minimalist credential rows (hairline-disciplined, zero badge clutter) -->
-      <rect x="368" y="279" width="248" height="28" rx="6" fill="{BG}" stroke="{HAIRLINE}"/>
-      <text x="382" y="297" class="mono" font-size="10.2" fill="{ASH}"><tspan fill="{SAFFRON}">EDU</tspan>  Rajarambapu Inst. of Tech</text>
+      <!-- Minimalist credential rows -->
+      <rect x="368" y="279" width="234" height="28" rx="6" fill="{BG}" stroke="{HAIRLINE}"/>
+      <text x="382" y="297" class="mono" font-size="10.0" fill="{ASH}"><tspan fill="{SAFFRON}">EDU</tspan>  RIT CSE · Final Year</text>
 
-      <rect x="626" y="279" width="164" height="28" rx="6" fill="{BG}" stroke="{HAIRLINE}"/>
-      <text x="640" y="297" class="mono" font-size="10.2" fill="{ASH}"><tspan fill="{SAFFRON}">AWS</tspan>  Academy Grad</text>
+      <rect x="612" y="279" width="144" height="28" rx="6" fill="{BG}" stroke="{HAIRLINE}"/>
+      <text x="626" y="297" class="mono" font-size="10.0" fill="{ASH}"><tspan fill="{SAFFRON}">AWS</tspan>  Academy Grad</text>
 
-      <rect x="800" y="279" width="120" height="28" rx="6" fill="{BG}" stroke="{HAIRLINE}"/>
-      <text x="814" y="297" class="mono" font-size="10.2" fill="{ASH}"><tspan fill="{SAFFRON}">JP</tspan>  N5/N4</text>
+      <rect class="pillglow" x="766" y="279" width="154" height="28" rx="6" fill="{BG}" stroke="{MARIGOLD}" stroke-width="1"/>
+      <text x="843" y="297" text-anchor="middle" class="mono" font-size="9.6" font-weight="700" fill="{MARIGOLD}">CLICK: MAGNETIC ↗</text>
 
       <!-- Subtle bottom metadata strip -->
-      <text x="24" y="372" class="mono" font-size="9.5" letter-spacing="1.2" fill="{MUTED}">“CODING IS LIKE PHOTOGRAPHY — FINDING THE RIGHT PERSPECTIVE.”</text>
+      <text x="24" y="372" class="mono" font-size="9.4" letter-spacing="1.1" fill="{MUTED}">“CODING IS LIKE PHOTOGRAPHY — FINDING THE RIGHT PERSPECTIVE.”</text>
       <text x="932" y="372" text-anchor="end" class="mono" font-size="9.8" letter-spacing="0.9" fill="{ASH}"><tspan fill="{MARIGOLD}" font-weight="700">{c["total"]}</tspan> CONTRIBS  ·  <tspan fill="{IVORY}" font-weight="700">{u["public_repos"]}</tspan> REPOS  ·  <tspan fill="{IVORY}" font-weight="700">EN · MR · HI · JP</tspan></text>
 
-      {corner_ticks(12, 50, 312, 288, s=8, col=SAFFRON, op=0.42)}
-
-      <!-- Magic-UI Traveling Border Beam -->
+      {corner_ticks(12, 50, 312, 288, s=8, col=SAFFRON, op=0.45)}
       <rect class="beam" x="0.75" y="0.75" width="958.5" height="388.5" rx="14" fill="none" stroke="url(#beamGrad)" stroke-width="1.6"/>
     """
-    return svg_wrap(960, 390, body, styles, title="Rajvardhan Jagtap — Marigold & Carbon Hero")
+    return svg_wrap(960, 390, body, styles, title="Rajvardhan Jagtap — Animated ASCII Particle Portrait")
 
 
 def render_marquee() -> str:
@@ -348,9 +390,12 @@ def render_telemetry(data: dict) -> str:
         sx = 156 + i * 6.4
         sy = 78 - (val / mmax) * 28
         pts.append(f"{sx:.1f},{sy:.1f}")
-    spark = f'<polyline points="{" ".join(pts)}" fill="none" stroke="{MARIGOLD}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>'
+    spark = (
+        f'<polyline class="spark" points="{" ".join(pts)}" fill="none" stroke="{MARIGOLD}" '
+        f'stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>'
+    )
     last_x, last_y = pts[-1].split(",")
-    spark_dot = f'<circle cx="{last_x}" cy="{last_y}" r="2.6" fill="{MARIGOLD}"/>'
+    spark_dot = f'<circle class="spdot" cx="{last_x}" cy="{last_y}" r="2.6" fill="{MARIGOLD}"/>'
 
     cols = [
         ("CONTRIBUTIONS", str(c["total"]), "Last 12 months · live", SAFFRON, True),
@@ -359,7 +404,11 @@ def render_telemetry(data: dict) -> str:
         ("PEAK DAY", str(c["busiest_count"]), b_str, IVORY, False),
     ]
 
-    styles = f".mono {{ font-family: {MONO}; }} .sans {{ font-family: {SANS}; }}"
+    styles = f"""
+      .mono {{ font-family: {MONO}; }} .sans {{ font-family: {SANS}; }}
+      @keyframes dotPing {{ 0%, 100% {{ opacity: 1; r: 2.6; }} 50% {{ opacity: 0.4; r: 4.5; }} }}
+      .spdot {{ animation: dotPing 2.2s ease-in-out infinite; }}
+    """
     parts = [f'<rect x="0.5" y="0.5" width="959" height="119" rx="12" fill="{BG}" stroke="{HAIRLINE}"/>']
     for i, (lbl, big, sub, col, has_spark) in enumerate(cols):
         x = i * 240

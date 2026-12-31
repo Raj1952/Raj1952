@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - "scripts/**"
+      - "data/ascii_color_grid.json"
       - "data/portrait_cutout.png"
       - ".github/workflows/update-profile.yml"
 
