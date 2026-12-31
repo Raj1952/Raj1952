@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="46" viewBox="0 0 960 46" role="img"><title>Profile Footer</title><style>.mono { font-family: ui-monospace, 'SFMono-Regular', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono', monospace; }</style>
+      <rect x="0.5" y="0.5" width="959" height="45" rx="10" fill="#0D1017" stroke="#222938"/>
+      <text x="20" y="27" class="mono" font-size="10.5" fill="#F59E0B">[◎]<tspan fill="#64748B">  EOF  ·  auto-rendered via GitHub Actions (pure stdlib)  ·  last shutter 2026-12-31</tspan></text>
+      <text x="940" y="27" text-anchor="end" class="mono" font-size="10.2" fill="#34D399">● exit 0</text>
+    </svg>

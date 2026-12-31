@@ -1,0 +1,40 @@
+name: Update profile art
+
+on:
+  schedule:
+    - cron: "23 6 * * *" # ~06:23 UTC daily
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "data/avatar_ascii.txt"
+      - ".github/workflows/update-profile.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Fetch real GitHub contributions & repo metadata
+        run: python scripts/fetch_data.py
+
+      - name: Render Obsidian Darkroom ASCII SVG cards
+        run: python scripts/render_profile.py
+
+      - name: Commit refreshed assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/github_data.json cards/*.svg
+          git diff --cached --quiet && echo "No changes to commit" && exit 0
+          git commit -m "chore: refresh profile stats [skip ci]"
+          git push
