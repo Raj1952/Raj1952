@@ -8,7 +8,7 @@ on:
     branches: [main]
     paths:
       - "scripts/**"
-      - "data/avatar_ascii.txt"
+      - "data/portrait_cutout.png"
       - ".github/workflows/update-profile.yml"
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
       - name: Fetch real GitHub contributions & repo metadata
         run: python scripts/fetch_data.py
 
-      - name: Render Obsidian Darkroom ASCII SVG cards
+      - name: Render Marigold & Carbon SVG profile cards
         run: python scripts/render_profile.py
 
       - name: Commit refreshed assets

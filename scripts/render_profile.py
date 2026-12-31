@@ -1,7 +1,17 @@
 #!/usr/bin/env python3
-"""Render Obsidian Darkroom // Terminal ASCII SVG profile cards (stdlib only)."""
+"""Render Marigold & Carbon editorial SVG profile cards (pure Python stdlib).
+
+Design language:
+- Disciplined palette sampled directly from Raj's studio portrait:
+  Void Carbon (#050507), Surface (#0B0C10), Hairline (#1F232E),
+  Ivory (#F8F7F4), Marigold Saffron (#F5A623 / #FCC729).
+- Pure GitHub-safe SVG/CSS motion: traveling Border Beam, rotating lens-aperture
+  rings, volumetric marigold breathing spotlight, seamless marquee ticker,
+  and film-strip shimmer sweeps — zero JS required, zero external badge servers.
+"""
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import html
 import json
@@ -9,88 +19,68 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT / "data" / "github_data.json"
-ASCII_PATH = ROOT / "data" / "avatar_ascii.txt"
+PORTRAIT_PATH = ROOT / "data" / "portrait_cutout.png"
 CARDS_DIR = ROOT / "cards"
 
-# ── Palette: Obsidian Darkroom + Kodachrome Amber ────────────────────────────
-BG = "#0B0D12"
-SURFACE = "#11151E"
-SURFACE_ALT = "#0D1017"
-BORDER = "#222938"
-BORDER_BRIGHT = "#334155"
-TEXT = "#F1F5F9"
-TEXT_DIM = "#94A3B8"
-TEXT_MUTED = "#64748B"
-AMBER = "#F59E0B"
-AMBER_SOFT = "#FDE68A"
-AMBER_DARK = "#78350F"
-CYAN = "#38BDF8"
-EMERALD = "#34D399"
-CORAL = "#FB7185"
+# ── Palette: Marigold & Carbon (eyedropped from Raj's portrait) ──────────────
+VOID = "#050507"
+BG = "#0A0B0F"
+SURFACE = "#0F1117"
+HAIRLINE = "#1F232E"
+HAIRLINE_HI = "#2E3444"
+IVORY = "#F8F7F4"
+ASH = "#A1A7B5"
+MUTED = "#687082"
+DIM = "#434957"
+SAFFRON = "#F5A623"
+MARIGOLD = "#FCC729"
+AMBER_DEEP = "#B47109"
+LIVE = "#34D399"
 
-HEAT_COLORS = ["#161B26", "#45280D", "#7C3F0E", "#C26A09", "#F59E0B"]
+HEAT_COLORS = ["#12141B", "#3A2609", "#74490B", "#B8740D", "#FCC729"]
 
-LANG_COLORS = {
-    "Swift": "#F05138",
-    "Kotlin": "#A97BFF",
-    "Python": "#38BDF8",
-    "Jupyter Notebook": "#F59E0B",
-    "TypeScript": "#3B82F6",
-    "JavaScript": "#FACC15",
-    "Java": "#EA580C",
-    "C": "#94A3B8",
-    "HTML": "#FB7185",
-}
-
-MONO = "ui-monospace, 'SFMono-Regular', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono', monospace"
-SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Helvetica, Arial, sans-serif"
-
-REPO_BLURBS = {
+REPO_META = {
     "CareCircle-iOS": (
+        "FLAGSHIP · HEALTH",
         "Award-winning elderly care app connecting",
         "seniors & families. SwiftUI + Firebase.",
+        True,
     ),
     "CareCircle-Android": (
-        "Native Android companion to CareCircle-iOS",
-        "built with Jetpack Compose & Material 3.",
+        "FLAGSHIP · ANDROID",
+        "Native Android companion built with",
+        "Jetpack Compose, Material 3 & calm UX.",
+        True,
     ),
     "WorldCup26": (
-        "Calibrated World Cup 2026 forecasting with",
-        "XGBoost, RPS & Streamlit — updated daily.",
+        "ML · FORECASTING",
+        "Calibrated match forecasting using XGBoost,",
+        "RPS & Streamlit — auto-updated daily.",
+        False,
     ),
     "Locality": (
-        "Mumbai location intelligence across 137",
-        "localities using OSM, ML & Streamlit.",
+        "SPATIAL · ML",
+        "Mumbai business viability across 137",
+        "localities via OpenStreetMap & Streamlit.",
+        False,
     ),
     "XCropStress": (
-        "Random Forest + SHAP Explainable AI for",
-        "early drought & heat crop stress detection.",
+        "EXPLAINABLE AI",
+        "Random Forest + SHAP pipeline for early",
+        "multi-class drought & heat crop stress.",
+        False,
     ),
     "slipvault": (
-        "Zero-gravity browser platformer crafted",
-        "with crisp physics in TypeScript.",
+        "INTERACTIVE · WEB",
+        "Zero-gravity platformer engineered with",
+        "crisp movement physics in TypeScript.",
+        False,
     ),
-}
-
-REPO_TAGS = {
-    "CareCircle-iOS": "MOBILE · HEALTH",
-    "CareCircle-Android": "ANDROID · COMPOSE",
-    "WorldCup26": "ML · FORECASTING",
-    "Locality": "GEO · ML",
-    "XCropStress": "XAI · SHAP",
-    "slipvault": "GAME · WEB",
-}
-
-REPO_ACCENTS = {
-    "CareCircle-iOS": CORAL,
-    "CareCircle-Android": EMERALD,
-    "WorldCup26": AMBER,
-    "Locality": CYAN,
-    "XCropStress": EMERALD,
-    "slipvault": "#A78BFA",
 }
 
 MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+MONO = "ui-monospace, 'SFMono-Regular', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace"
+SANS = "'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"
 
 
 def esc(text: object) -> str:
@@ -101,257 +91,296 @@ def svg_wrap(w: int, h: int, body: str, styles: str = "", title: str = "") -> st
     t = f"<title>{esc(title)}</title>" if title else ""
     st = f"<style>{styles}</style>" if styles else ""
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
-        f'viewBox="0 0 {w} {h}" role="img">{t}{st}{body}</svg>\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        f'width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img">{t}{st}{body}</svg>\n'
     )
 
 
-def corner_brackets(x: float, y: float, w: float, h: float, size: float = 10, color: str = AMBER) -> str:
+def corner_ticks(x: float, y: float, w: float, h: float, s: float = 9, col: str = SAFFRON, op: float = 0.7) -> str:
     x2, y2 = x + w, y + h
     return (
-        f'<path d="M{x},{y+size} L{x},{y} L{x+size},{y} '
-        f'M{x2-size},{y} L{x2},{y} L{x2},{y+size} '
-        f'M{x2},{y2-size} L{x2},{y2} L{x2-size},{y2} '
-        f'M{x+size},{y2} L{x},{y2} L{x},{y2-size}" '
-        f'fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="square" opacity="0.9"/>'
+        f'<path d="M{x},{y+s} L{x},{y} L{x+s},{y} '
+        f'M{x2-s},{y} L{x2},{y} L{x2},{y+s} '
+        f'M{x2},{y2-s} L{x2},{y2} L{x2-s},{y2} '
+        f'M{x+s},{y2} L{x},{y2} L{x},{y2-s}" '
+        f'fill="none" stroke="{col}" stroke-width="1.2" opacity="{op}"/>'
     )
 
 
-def ascii_char_color(ch: str) -> str:
-    if ch in " .":
-        return "#1E293B"
-    if ch in ",:":
-        return "#3B4256"
-    if ch in ";-":
-        return "#6B7280"
-    if ch == "=":
-        return "#B45309"
-    if ch in "+*":
-        return AMBER
-    return AMBER_SOFT
+def aperture_ticks(cx: float, cy: float, r_in: float, r_out: float, count: int = 48) -> str:
+    import math
 
-
-def render_ascii_portrait(lines: list[str], x0: float, y0: float, line_h: float = 10.6, font_size: float = 8.9) -> str:
-    out = []
-    for i, line in enumerate(lines):
-        # Group consecutive chars with identical color to keep SVG super lean
-        spans = []
-        cur_color = None
-        buf = []
-        for ch in line:
-            col = ascii_char_color(ch)
-            if col == cur_color:
-                buf.append(ch)
-            else:
-                if buf:
-                    spans.append(f'<tspan fill="{cur_color}">{esc("".join(buf))}</tspan>')
-                cur_color = col
-                buf = [ch]
-        if buf:
-            spans.append(f'<tspan fill="{cur_color}">{esc("".join(buf))}</tspan>')
-        y = y0 + i * line_h
-        out.append(
-            f'<text x="{x0}" y="{y:.1f}" font-family="{MONO}" font-size="{font_size}" '
-            f'textLength="226" lengthAdjust="spacing" xml:space="preserve">{"".join(spans)}</text>'
+    lines = []
+    for i in range(count):
+        ang = math.radians(i * (360.0 / count))
+        major = (i % 6 == 0)
+        r1 = r_in if major else r_in + 4
+        r2 = r_out if major else r_out - 2
+        x1 = cx + r1 * math.cos(ang)
+        y1 = cy + r1 * math.sin(ang)
+        x2 = cx + r2 * math.cos(ang)
+        y2 = cy + r2 * math.sin(ang)
+        sw = 1.4 if major else 0.75
+        op = 0.55 if major else 0.22
+        col = MARIGOLD if major else ASH
+        lines.append(
+            f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" '
+            f'stroke="{col}" stroke-width="{sw}" opacity="{op}"/>'
         )
-    return "".join(out)
+    return "".join(lines)
 
 
-def render_hero(data: dict, ascii_lines: list[str]) -> str:
-    c = data["contributions"]
+def render_hero(data: dict) -> str:
     u = data["user"]
-    total = c["total"]
-    repos = u["public_repos"]
-    streak = c["longest_streak"]
+    c = data["contributions"]
     updated = data.get("updated_at", "")
+    portrait_b64 = base64.b64encode(PORTRAIT_PATH.read_bytes()).decode("ascii")
 
     styles = f"""
-      .mono {{ font-family: {MONO}; }}
       .sans {{ font-family: {SANS}; }}
-      @keyframes blink {{ 0%, 49% {{ opacity: 1; }} 50%, 100% {{ opacity: 0.15; }} }}
-      @keyframes recPulse {{ 0%, 100% {{ opacity: 1; }} 50% {{ opacity: 0.3; }} }}
-      @keyframes scan {{
-        0% {{ transform: translateY(0px); opacity: 0; }}
-        15% {{ opacity: 0.22; }}
-        85% {{ opacity: 0.22; }}
-        100% {{ transform: translateY(206px); opacity: 0; }}
+      .mono {{ font-family: {MONO}; }}
+      @keyframes beamMove {{
+        from {{ stroke-dashoffset: 2660; }}
+        to {{ stroke-dashoffset: 0; }}
       }}
-      @keyframes fadeUp {{
-        from {{ opacity: 0.01; transform: translateY(4px); }}
-        to {{ opacity: 1; transform: translateY(0); }}
+      @keyframes haloPulse {{
+        0%, 100% {{ opacity: 0.78; }}
+        50% {{ opacity: 1.0; }}
       }}
-      .cursor {{ animation: blink 1.1s steps(1) infinite; }}
-      .rec {{ animation: recPulse 1.8s ease-in-out infinite; }}
-      .scanline {{ animation: scan 5.5s linear infinite; }}
+      @keyframes livePulse {{
+        0%, 100% {{ opacity: 1; }}
+        50% {{ opacity: 0.25; }}
+      }}
+      @keyframes lineSweep {{
+        0% {{ transform: translateX(-180px); opacity: 0; }}
+        25% {{ opacity: 0.9; }}
+        75% {{ opacity: 0.9; }}
+        100% {{ transform: translateX(600px); opacity: 0; }}
+      }}
+      .beam {{
+        stroke-dasharray: 240 2420;
+        animation: beamMove 9s linear infinite;
+      }}
+      .halo {{ animation: haloPulse 6.5s ease-in-out infinite; }}
+      .live {{ animation: livePulse 2s ease-in-out infinite; }}
+      .sweep {{ animation: lineSweep 5.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }}
     """
 
-    # Subtle background dot grid (darkroom mat)
-    defs = """
+    defs = f"""
       <defs>
-        <pattern id="dotgrid" width="24" height="24" patternUnits="userSpaceOnUse">
-          <circle cx="2" cy="2" r="0.85" fill="#1D2433"/>
+        <pattern id="microDot" width="22" height="22" patternUnits="userSpaceOnUse">
+          <circle cx="1.5" cy="1.5" r="0.7" fill="#1C202B"/>
         </pattern>
-        <linearGradient id="amberLine" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#F59E0B" stop-opacity="0"/>
-          <stop offset="25%" stop-color="#F59E0B" stop-opacity="0.9"/>
-          <stop offset="75%" stop-color="#38BDF8" stop-opacity="0.5"/>
-          <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+        <radialGradient id="saffronHalo" cx="50%" cy="48%" r="50%">
+          <stop offset="0%" stop-color="{MARIGOLD}" stop-opacity="0.34"/>
+          <stop offset="46%" stop-color="{SAFFRON}" stop-opacity="0.13"/>
+          <stop offset="100%" stop-color="{VOID}" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="{MARIGOLD}" stop-opacity="0"/>
+          <stop offset="45%" stop-color="{MARIGOLD}" stop-opacity="0.95"/>
+          <stop offset="60%" stop-color="{IVORY}" stop-opacity="0.95"/>
+          <stop offset="100%" stop-color="{SAFFRON}" stop-opacity="0"/>
         </linearGradient>
-        <linearGradient id="scanGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#F59E0B" stop-opacity="0"/>
-          <stop offset="50%" stop-color="#F59E0B" stop-opacity="0.45"/>
-          <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+        <linearGradient id="surnameGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="{MARIGOLD}"/>
+          <stop offset="52%" stop-color="{SAFFRON}"/>
+          <stop offset="100%" stop-color="{IVORY}"/>
         </linearGradient>
-        <clipPath id="vfClip">
-          <rect x="24" y="60" width="244" height="214" rx="8"/>
+        <linearGradient id="ruleGlint" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="{MARIGOLD}" stop-opacity="0"/>
+          <stop offset="50%" stop-color="{MARIGOLD}" stop-opacity="1"/>
+          <stop offset="100%" stop-color="{MARIGOLD}" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="bottomFade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="{VOID}" stop-opacity="0"/>
+          <stop offset="100%" stop-color="{VOID}" stop-opacity="0.95"/>
+        </linearGradient>
+        <clipPath id="heroClip">
+          <rect x="1" y="1" width="958" height="388" rx="13.5"/>
+        </clipPath>
+        <clipPath id="ruleClip">
+          <rect x="368" y="198" width="552" height="3"/>
         </clipPath>
       </defs>
     """
 
-    ascii_svg = render_ascii_portrait(ascii_lines, x0=33, y0=78, line_h=10.0, font_size=8.9)
-
-    # Chip helper
-    def chip(x: float, y: float, label: str, val: str, accent: str) -> str:
-        lw = len(label) * 6.0 + len(val) * 7.2 + 34
-        return (
-            f'<rect x="{x}" y="{y}" width="{lw:.0f}" height="28" rx="6" fill="#0B0E15" stroke="{BORDER}"/>'
-            f'<circle cx="{x+12}" cy="{y+14}" r="3" fill="{accent}"/>'
-            f'<text x="{x+21}" y="{y+18}" class="mono" font-size="10.5" fill="{TEXT_MUTED}">{esc(label)}</text>'
-            f'<text x="{x+21+len(label)*6.5+4:.0f}" y="{y+18}" class="mono" font-size="11" font-weight="700" fill="{TEXT}">{esc(val)}</text>'
-        ), lw
-
-    chips_spec = [
-        ("REPOS", str(repos), CYAN),
-        ("CONTRIBS", str(total), AMBER),
-        ("PEAK", f"{streak}d streak", EMERALD),
-        ("STATUS", "OPEN TO COLLAB", CORAL),
-    ]
-    cx = 304.0
-    chips_svg = []
-    for lbl, val, acc in chips_spec:
-        part, cw = chip(cx, 250, lbl, val, acc)
-        chips_svg.append(part)
-        cx += cw + 10
+    # Subtle photography/exposure metadata texture behind portrait
+    outer_ticks = aperture_ticks(174, 186, 134, 146, 48)
+    inner_ticks = aperture_ticks(174, 186, 108, 114, 24)
 
     body = f"""
       {defs}
-      <rect x="0.5" y="0.5" width="959" height="317" rx="14" fill="{BG}" stroke="{BORDER}"/>
-      <rect x="1" y="1" width="958" height="316" rx="14" fill="url(#dotgrid)" opacity="0.65"/>
+      <!-- Outer carbon canvas -->
+      <rect x="0.5" y="0.5" width="959" height="389" rx="14" fill="{VOID}" stroke="{HAIRLINE}"/>
 
-      <!-- Terminal top bar -->
-      <path d="M1,15 A14,14 0 0,1 15,1 L945,1 A14,14 0 0,1 959,15 L959,40 L1,40 Z" fill="{SURFACE}"/>
-      <line x1="1" y1="40" x2="959" y2="40" stroke="{BORDER}"/>
-      <circle cx="22" cy="20.5" r="4.5" fill="#EF4444" opacity="0.85"/>
-      <circle cx="38" cy="20.5" r="4.5" fill="#F59E0B" opacity="0.85"/>
-      <circle cx="54" cy="20.5" r="4.5" fill="#10B981" opacity="0.85"/>
-      <text x="76" y="24.5" class="mono" font-size="11.5" fill="{TEXT_DIM}">rajvardhan@rit-cse:<tspan fill="{AMBER}">~/profile</tspan>  <tspan fill="{TEXT_MUTED}">—  zsh</tspan></text>
+      <g clip-path="url(#heroClip)">
+        <!-- Subtle architectural dot field on right side -->
+        <rect x="336" y="0" width="624" height="390" fill="url(#microDot)" opacity="0.65"/>
 
-      <!-- Live viewfinder badge -->
-      <rect x="780" y="10" width="160" height="21" rx="10.5" fill="#0B0E15" stroke="{BORDER}"/>
-      <circle class="rec" cx="795" cy="20.5" r="3.5" fill="#EF4444"/>
-      <text x="805" y="24" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="{TEXT_DIM}">REC · INDIA · IST</text>
+        <!-- Vertical Swiss hairline dividing portrait stage & editorial stage -->
+        <line x1="336" y1="22" x2="336" y2="368" stroke="{HAIRLINE}"/>
+        <!-- Horizontal top/bottom registration rails -->
+        <line x1="0" y1="42" x2="960" y2="42" stroke="{HAIRLINE}" opacity="0.7"/>
+        <line x1="0" y1="346" x2="960" y2="346" stroke="{HAIRLINE}" opacity="0.7"/>
 
-      <!-- Left: ASCII Portrait in Camera Viewfinder -->
-      <rect x="24" y="60" width="244" height="214" rx="8" fill="#06080C" stroke="{BORDER}"/>
-      <g clip-path="url(#vfClip)">
-        {ascii_svg}
-        <rect class="scanline" x="24" y="60" width="244" height="8" fill="url(#scanGrad)"/>
+        <!-- Volumetric marigold spotlight halo behind Raj -->
+        <ellipse class="halo" cx="174" cy="186" rx="176" ry="178" fill="url(#saffronHalo)"/>
+
+        <!-- Subtle whisper of ASCII exposure grid behind portrait -->
+        <g class="mono" font-size="8" fill="{MARIGOLD}" opacity="0.09" xml:space="preserve">
+          <text x="18" y="72">+  .  :  .  +      50mm      +  .  :  +</text>
+          <text x="18" y="124">.  :     ·         f/1.8     ·     :  .</text>
+          <text x="18" y="256">.  :               ISO400          :  .</text>
+          <text x="18" y="308">+  .  :  .  +     1/250s     +  .  :  +</text>
+        </g>
+
+        <!-- Rotating precision lens-aperture rings (pure SVG motion) -->
+        <g>
+          <circle cx="174" cy="186" r="140" fill="none" stroke="{HAIRLINE_HI}" stroke-width="0.9"/>
+          {outer_ticks}
+          <animateTransform attributeName="transform" type="rotate" from="0 174 186" to="360 174 186" dur="65s" repeatCount="indefinite"/>
+        </g>
+        <g>
+          <circle cx="174" cy="186" r="112" fill="none" stroke="{SAFFRON}" stroke-width="0.8" stroke-dasharray="6 9" opacity="0.45"/>
+          {inner_ticks}
+          <animateTransform attributeName="transform" type="rotate" from="360 174 186" to="0 174 186" dur="42s" repeatCount="indefinite"/>
+        </g>
+
+        <!-- Real studio cutout portrait (gaze leads straight into the headline!) -->
+        <image x="42" y="22" width="264" height="347" preserveAspectRatio="xMidYMax meet"
+               href="data:image/png;base64,{portrait_b64}"/>
+
+        <!-- Smooth vignette feathering lower torso cleanly into footer bar -->
+        <rect x="0" y="308" width="335" height="82" fill="url(#bottomFade)"/>
       </g>
-      {corner_brackets(20, 56, 252, 222, size=11, color=AMBER)}
-      <!-- Subtle center crosshair -->
-      <line x1="141" y1="167" x2="151" y2="167" stroke="{AMBER}" stroke-width="0.9" opacity="0.4"/>
-      <line x1="146" y1="162" x2="146" y2="172" stroke="{AMBER}" stroke-width="0.9" opacity="0.4"/>
-      <!-- Viewfinder metadata bar -->
-      <text x="26" y="294" class="mono" font-size="9.5" letter-spacing="0.7" fill="{TEXT_MUTED}">FRAME 024  ·  ISO 400  ·  f/1.8  ·  1/250s</text>
 
-      <!-- Right: Identity + Terminal Bio -->
-      <g>
-        <text x="304" y="79" class="mono" font-size="11" letter-spacing="1.6" fill="{AMBER}">$ whoami --verbose</text>
-        <text x="304" y="116" class="sans" font-size="33" font-weight="800" letter-spacing="-0.8" fill="{TEXT}">Rajvardhan Jagtap</text>
-        <rect x="304" y="128" width="626" height="1.5" fill="url(#amberLine)"/>
+      <!-- Top registration bar -->
+      <circle cx="24" cy="21.5" r="3" fill="{SAFFRON}"/>
+      <text x="35" y="25" class="mono" font-size="9.5" font-weight="600" letter-spacing="1.6" fill="{ASH}">PORTRAIT // 01</text>
+      <text x="316" y="25" text-anchor="end" class="mono" font-size="9" letter-spacing="1.1" fill="{DIM}">50MM · F/1.8</text>
 
-        <text x="304" y="151" class="mono" font-size="12.5" font-weight="600" fill="{CYAN}">CS Engineer<tspan fill="{TEXT_MUTED}">  ·  </tspan><tspan fill="{AMBER_SOFT}">AI / ML</tspan><tspan fill="{TEXT_MUTED}">  ·  </tspan><tspan fill="{EMERALD}">Native Mobile</tspan><tspan fill="{TEXT_MUTED}">  ·  </tspan><tspan fill="{TEXT_DIM}">Cloud</tspan></text>
+      <circle class="live" cx="372" cy="21.5" r="3" fill="{LIVE}"/>
+      <text x="383" y="25" class="mono" font-size="9.5" font-weight="600" letter-spacing="1.4" fill="{ASH}">OPEN TO WORK &amp; COLLAB</text>
+      <text x="932" y="25" text-anchor="end" class="mono" font-size="9.2" letter-spacing="1.2" fill="{MUTED}">INDIA · IST · {esc(updated)}</text>
 
-        <text x="304" y="177" class="mono" font-size="11.5" fill="{TEXT_MUTED}">edu   <tspan fill="{AMBER}">›</tspan>  <tspan fill="{TEXT_DIM}">Final Year CSE @ Rajarambapu Institute of Technology</tspan></text>
-        <text x="304" y="196" class="mono" font-size="11.5" fill="{TEXT_MUTED}">focus <tspan fill="{AMBER}">›</tspan>  <tspan fill="{TEXT_DIM}">ML · Cybercrime Intelligence · GenAI · SwiftUI / Kotlin</tspan></text>
-        <text x="304" y="215" class="mono" font-size="11.5" fill="{TEXT_MUTED}">cert  <tspan fill="{AMBER}">›</tspan>  <tspan fill="{TEXT_DIM}">AWS Academy Graduate (Cloud Computing)</tspan></text>
-        <text x="304" y="234" class="mono" font-size="11.5" fill="{TEXT_MUTED}">lang  <tspan fill="{AMBER}">›</tspan>  <tspan fill="{TEXT_DIM}">English · Marathi · Hindi · Japanese (JLPT N5/N4)</tspan><tspan class="cursor" fill="{AMBER}"> _</tspan></text>
+      <!-- Editorial typography column -->
+      <text x="368" y="80" class="mono" font-size="10.2" font-weight="600" letter-spacing="2.2" fill="{SAFFRON}">CS ENGINEER  ·  AI / ML  ·  MOBILE  ·  CLOUD</text>
 
-        {"".join(chips_svg)}
+      <text x="366" y="136" class="sans" font-size="54" font-weight="800" letter-spacing="-2.1" fill="{IVORY}">RAJVARDHAN</text>
+      <text x="366" y="186" class="sans" font-size="54" font-weight="800" letter-spacing="-2.1" fill="url(#surnameGrad)">JAGTAP<tspan fill="{IVORY}">.</tspan></text>
 
-        <text x="304" y="294" class="mono" font-size="10.2" font-style="italic" fill="{TEXT_MUTED}">“Coding is like photography — it's all about finding the right perspective.”</text>
-        <text x="932" y="294" text-anchor="end" class="mono" font-size="9.5" fill="#475569">sync {esc(updated)}</text>
+      <!-- Hairline rule with animated light glint -->
+      <line x1="368" y1="199" x2="920" y2="199" stroke="{HAIRLINE_HI}" stroke-width="1"/>
+      <g clip-path="url(#ruleClip)">
+        <rect class="sweep" x="368" y="198.2" width="160" height="2" fill="url(#ruleGlint)"/>
+      </g>
+
+      <!-- Crisp human pitch -->
+      <text x="368" y="232" class="sans" font-size="15.5" font-weight="400" fill="{ASH}">Final-year CSE student building <tspan fill="{IVORY}" font-weight="600">calm mobile apps</tspan>, <tspan fill="{IVORY}" font-weight="600">explainable ML</tspan>,</text>
+      <text x="368" y="255" class="sans" font-size="15.5" font-weight="400" fill="{ASH}">and <tspan fill="{IVORY}" font-weight="600">cloud-backed systems</tspan> — with a photographer’s eye for clarity.</text>
+
+      <!-- Minimalist credential rows (hairline-disciplined, zero badge clutter) -->
+      <rect x="368" y="279" width="248" height="28" rx="6" fill="{BG}" stroke="{HAIRLINE}"/>
+      <text x="382" y="297" class="mono" font-size="10.2" fill="{ASH}"><tspan fill="{SAFFRON}">EDU</tspan>  Rajarambapu Inst. of Tech</text>
+
+      <rect x="626" y="279" width="164" height="28" rx="6" fill="{BG}" stroke="{HAIRLINE}"/>
+      <text x="640" y="297" class="mono" font-size="10.2" fill="{ASH}"><tspan fill="{SAFFRON}">AWS</tspan>  Academy Grad</text>
+
+      <rect x="800" y="279" width="120" height="28" rx="6" fill="{BG}" stroke="{HAIRLINE}"/>
+      <text x="814" y="297" class="mono" font-size="10.2" fill="{ASH}"><tspan fill="{SAFFRON}">JP</tspan>  N5/N4</text>
+
+      <!-- Subtle bottom metadata strip -->
+      <text x="24" y="372" class="mono" font-size="9.5" letter-spacing="1.2" fill="{MUTED}">“CODING IS LIKE PHOTOGRAPHY — FINDING THE RIGHT PERSPECTIVE.”</text>
+      <text x="932" y="372" text-anchor="end" class="mono" font-size="9.8" letter-spacing="0.9" fill="{ASH}"><tspan fill="{MARIGOLD}" font-weight="700">{c["total"]}</tspan> CONTRIBS  ·  <tspan fill="{IVORY}" font-weight="700">{u["public_repos"]}</tspan> REPOS  ·  <tspan fill="{IVORY}" font-weight="700">EN · MR · HI · JP</tspan></text>
+
+      {corner_ticks(12, 50, 312, 288, s=8, col=SAFFRON, op=0.42)}
+
+      <!-- Magic-UI Traveling Border Beam -->
+      <rect class="beam" x="0.75" y="0.75" width="958.5" height="388.5" rx="14" fill="none" stroke="url(#beamGrad)" stroke-width="1.6"/>
+    """
+    return svg_wrap(960, 390, body, styles, title="Rajvardhan Jagtap — Marigold & Carbon Hero")
+
+
+def render_marquee() -> str:
+    styles = f".mono {{ font-family: {MONO}; }}"
+    chunk = (
+        "SWIFTUI   ◆   JETPACK COMPOSE   ◆   XGBOOST   ◆   SHAP XAI   ◆   "
+        "CHROMADB RAG   ◆   FASTAPI   ◆   AWS CLOUD   ◆   TYPESCRIPT   ◆   "
+        "STREAMLIT   ◆   CYBERCRIME INTEL   ◆   FIREBASE   ◆   "
+    )
+    body = f"""
+      <defs>
+        <linearGradient id="mqFadeL" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="{VOID}"/>
+          <stop offset="100%" stop-color="{VOID}" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="mqFadeR" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="{VOID}" stop-opacity="0"/>
+          <stop offset="100%" stop-color="{VOID}"/>
+        </linearGradient>
+        <clipPath id="mqClip"><rect x="1" y="1" width="958" height="40" rx="8"/></clipPath>
+      </defs>
+      <rect x="0.5" y="0.5" width="959" height="41" rx="8" fill="{VOID}" stroke="{HAIRLINE}"/>
+      <g clip-path="url(#mqClip)">
+        <g>
+          <text x="0" y="25" class="mono" font-size="10.2" font-weight="600" letter-spacing="1.6" fill="{ASH}" xml:space="preserve">{esc(chunk)}{esc(chunk)}</text>
+          <animateTransform attributeName="transform" type="translate" from="0 0" to="-980 0" dur="30s" repeatCount="indefinite"/>
+        </g>
+        <rect x="0" y="0" width="90" height="42" fill="url(#mqFadeL)"/>
+        <rect x="870" y="0" width="90" height="42" fill="url(#mqFadeR)"/>
       </g>
     """
-    return svg_wrap(960, 318, body, styles, title="Rajvardhan Jagtap — Obsidian Terminal ASCII Hero")
+    return svg_wrap(960, 42, body, styles, title="Disciplines Marquee")
 
 
-def render_pillars() -> str:
-    styles = f".mono {{ font-family: {MONO}; }} .sans {{ font-family: {SANS}; }}"
-    cards = [
-        {
-            "idx": "01",
-            "title": "AI & EXPLAINABLE ML",
-            "accent": AMBER,
-            "desc1": "Calibrated forecasting, SHAP explainability,",
-            "desc2": "multi-user RAG & spatial intelligence.",
-            "foot": "WorldCup26 · Locality · XCropStress",
-            "ascii": ["┌─┬─┐", "│█│▓│", "│▓│░│", "└─┴─┘"],
-        },
-        {
-            "idx": "02",
-            "title": "NATIVE MOBILE APPS",
-            "accent": EMERALD,
-            "desc1": "Calm, human-first elderly care built",
-            "desc2": "natively in SwiftUI & Jetpack Compose.",
-            "foot": "CareCircle-iOS · CareCircle-Android",
-            "ascii": ["┌───┐", "│ · │", "│   │", "└─●─┘"],
-        },
-        {
-            "idx": "03",
-            "title": "CLOUD, WEB & GAMES",
-            "accent": CYAN,
-            "desc1": "CI/CD pipelines, AWS cloud foundations",
-            "desc2": "& interactive TypeScript web builds.",
-            "foot": "Portfolio · slipvault · Jenkins CI/CD",
-            "ascii": ["  ●  ", " / \\ ", "●───●", " \\_/ "],
-        },
+def render_telemetry(data: dict) -> str:
+    c = data["contributions"]
+    u = data["user"]
+    b_dt = dt.date.fromisoformat(c["busiest_date"])
+    b_str = f"{MONTH_NAMES[b_dt.month-1]} {b_dt.day}, {b_dt.year}"
+
+    # Tiny sparkline of monthly counts inside cell 1
+    monthly = [m["count"] for m in c["monthly"]]
+    mmax = max(monthly) or 1
+    pts = []
+    for i, val in enumerate(monthly):
+        sx = 156 + i * 6.4
+        sy = 78 - (val / mmax) * 28
+        pts.append(f"{sx:.1f},{sy:.1f}")
+    spark = f'<polyline points="{" ".join(pts)}" fill="none" stroke="{MARIGOLD}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>'
+    last_x, last_y = pts[-1].split(",")
+    spark_dot = f'<circle cx="{last_x}" cy="{last_y}" r="2.6" fill="{MARIGOLD}"/>'
+
+    cols = [
+        ("CONTRIBUTIONS", str(c["total"]), "Last 12 months · live", SAFFRON, True),
+        ("PUBLIC REPOS", str(u["public_repos"]), "Mobile · ML · Web · Ops", IVORY, False),
+        ("ACTIVE DAYS", str(c["active_days"]), f'Best streak: {c["longest_streak"]}d · now {c["current_streak"]}d', IVORY, False),
+        ("PEAK DAY", str(c["busiest_count"]), b_str, IVORY, False),
     ]
-    parts = []
-    for i, item in enumerate(cards):
-        x = i * 324
-        acc = item["accent"]
-        mini = "".join(
-            f'<text x="{x+262}" y="{44 + row*13}" class="mono" font-size="11.5" '
-            f'fill="{acc}" opacity="0.88" xml:space="preserve">{esc(ln)}</text>'
-            for row, ln in enumerate(item["ascii"])
-        )
-        parts.append(
-            f"""
-            <rect x="{x+0.5}" y="0.5" width="311" height="143" rx="12" fill="{SURFACE}" stroke="{BORDER}"/>
-            <rect x="{x+18}" y="0.5" width="44" height="2.5" rx="1.2" fill="{acc}"/>
-            <text x="{x+20}" y="29" class="mono" font-size="10.5" font-weight="700" letter-spacing="1.2" fill="{acc}">[{item["idx"]}] {esc(item["title"])}</text>
-            {mini}
-            <text x="{x+20}" y="62" class="sans" font-size="12.5" fill="{TEXT_DIM}">{esc(item["desc1"])}</text>
-            <text x="{x+20}" y="80" class="sans" font-size="12.5" fill="{TEXT_DIM}">{esc(item["desc2"])}</text>
-            <line x1="{x+20}" y1="104" x2="{x+292}" y2="104" stroke="{BORDER}" stroke-dasharray="2 3"/>
-            <text x="{x+20}" y="125" class="mono" font-size="10.2" fill="{TEXT_MUTED}">$ {esc(item["foot"])}</text>
-            """
-        )
-    return svg_wrap(960, 144, "".join(parts), styles, title="Focus Pillars")
+
+    styles = f".mono {{ font-family: {MONO}; }} .sans {{ font-family: {SANS}; }}"
+    parts = [f'<rect x="0.5" y="0.5" width="959" height="119" rx="12" fill="{BG}" stroke="{HAIRLINE}"/>']
+    for i, (lbl, big, sub, col, has_spark) in enumerate(cols):
+        x = i * 240
+        if i > 0:
+            parts.append(f'<line x1="{x}" y1="20" x2="{x}" y2="100" stroke="{HAIRLINE}"/>')
+        parts.append(f'<text x="{x+24}" y="34" class="mono" font-size="9.4" font-weight="600" letter-spacing="1.5" fill="{MUTED}">{esc(lbl)}</text>')
+        parts.append(f'<text x="{x+24}" y="79" class="sans" font-size="40" font-weight="800" letter-spacing="-1.6" fill="{col}">{esc(big)}</text>')
+        parts.append(f'<text x="{x+24}" y="99" class="mono" font-size="9.5" fill="{ASH}">{esc(sub)}</text>')
+        if has_spark:
+            parts.append(spark + spark_dot)
+    return svg_wrap(960, 120, "".join(parts), styles, title="GitHub Telemetry Ledger")
 
 
 def render_heatmap(data: dict) -> str:
     c = data["contributions"]
     days = c["days"]
-    total = c["total"]
-
-    # Pad leading weekday so row 0 is Sunday (GitHub format)
     first_dt = dt.date.fromisoformat(days[0]["date"])
-    leading = (first_dt.weekday() + 1) % 7  # Sun=0..Sat=6
+    leading = (first_dt.weekday() + 1) % 7
     padded = [None] * leading + days
 
-    cell = 13.5
+    cell = 13.6
     gap = 3.2
     step = cell + gap
     gx = 48
@@ -360,61 +389,69 @@ def render_heatmap(data: dict) -> str:
     rects = []
     month_marks = []
     seen_months = set()
-
     for idx, d in enumerate(padded):
         col = idx // 7
         row = idx % 7
-        if col >= 54:
+        if col >= 53 or d is None:
             continue
         x = gx + col * step
         y = gy + row * step
-        if d is None:
-            continue
         lvl = max(0, min(4, int(d["level"])))
         fill = HEAT_COLORS[lvl]
         dt_obj = dt.date.fromisoformat(d["date"])
-        if dt_obj.day <= 7 and (dt_obj.year, dt_obj.month) not in seen_months and col < 52:
+        if dt_obj.day <= 7 and (dt_obj.year, dt_obj.month) not in seen_months and col < 51:
             seen_months.add((dt_obj.year, dt_obj.month))
             month_marks.append(
-                f'<text x="{x}" y="{gy-10}" class="mono" font-size="9.5" fill="{TEXT_MUTED}">{MONTH_NAMES[dt_obj.month-1]}</text>'
+                f'<text x="{x:.1f}" y="{gy-10}" class="mono" font-size="9.2" fill="{MUTED}">{MONTH_NAMES[dt_obj.month-1]}</text>'
             )
-        stroke = f' stroke="#FDE68A" stroke-width="0.6" stroke-opacity="0.45"' if lvl == 4 else ""
+        stroke = f' stroke="{MARIGOLD}" stroke-width="0.6" stroke-opacity="0.55"' if lvl == 4 else ""
         rects.append(
-            f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="3" fill="{fill}"{stroke}>'
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell}" height="{cell}" rx="2.8" fill="{fill}"{stroke}>'
             f'<title>{d["date"]}: {d["count"]} contributions</title></rect>'
         )
 
     day_labels = "".join(
-        f'<text x="44" y="{gy + r*step + 10}" text-anchor="end" class="mono" font-size="9" fill="{TEXT_MUTED}">{lbl}</text>'
+        f'<text x="38" y="{gy + r*step + 10.5:.1f}" text-anchor="end" class="mono" font-size="8.8" fill="{DIM}">{lbl}</text>'
         for r, lbl in [(1, "Mon"), (3, "Wed"), (5, "Fri")]
     )
 
-    legend_x = 796
-    legend = [
-        f'<text x="{legend_x-8}" y="30" text-anchor="end" class="mono" font-size="9.5" fill="{TEXT_MUTED}">LESS</text>'
-    ]
+    lx = 804
+    legend = [f'<text x="{lx-10}" y="30" text-anchor="end" class="mono" font-size="9" letter-spacing="1" fill="{MUTED}">LESS</text>']
     for i, col in enumerate(HEAT_COLORS):
-        legend.append(
-            f'<rect x="{legend_x + i*15}" y="20" width="11" height="11" rx="2.5" fill="{col}"/>'
-        )
-    legend.append(
-        f'<text x="{legend_x + 5*15 + 4}" y="30" class="mono" font-size="9.5" fill="{TEXT_MUTED}">MORE</text>'
-    )
+        legend.append(f'<rect x="{lx + i*15}" y="20" width="11" height="11" rx="2.2" fill="{col}"/>')
+    legend.append(f'<text x="{lx + 5*15 + 4}" y="30" class="mono" font-size="9" letter-spacing="1" fill="{MUTED}">MORE</text>')
 
-    styles = f".mono {{ font-family: {MONO}; }} .sans {{ font-family: {SANS}; }}"
+    styles = f"""
+      .mono {{ font-family: {MONO}; }}
+      @keyframes filmSweep {{
+        0% {{ transform: translateX(-180px); }}
+        100% {{ transform: translateX(1080px); }}
+      }}
+      .shimmer {{ animation: filmSweep 8s ease-in-out infinite; }}
+    """
     body = f"""
-      <rect x="0.5" y="0.5" width="959" height="207" rx="12" fill="{BG}" stroke="{BORDER}"/>
-      <text x="24" y="30" class="mono" font-size="11" font-weight="700" letter-spacing="1.4" fill="{AMBER}">// COMMIT EXPOSURE LOG</text>
-      <text x="220" y="30" class="mono" font-size="11" fill="{TEXT_DIM}">{total} contributions in the last 12 months</text>
+      <defs>
+        <linearGradient id="filmShimmer" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="{MARIGOLD}" stop-opacity="0"/>
+          <stop offset="50%" stop-color="{MARIGOLD}" stop-opacity="0.10"/>
+          <stop offset="100%" stop-color="{MARIGOLD}" stop-opacity="0"/>
+        </linearGradient>
+        <clipPath id="hmClip"><rect x="44" y="62" width="896" height="122" rx="4"/></clipPath>
+      </defs>
+      <rect x="0.5" y="0.5" width="959" height="209" rx="12" fill="{BG}" stroke="{HAIRLINE}"/>
+      <text x="24" y="30" class="mono" font-size="10.2" font-weight="700" letter-spacing="1.6" fill="{SAFFRON}">EXPOSURE LOG</text>
+      <text x="144" y="30" class="mono" font-size="10.2" fill="{ASH}">{c["total"]} contributions · {esc(c["range_start"])} → {esc(c["range_end"])}</text>
       {"".join(legend)}
-      <line x1="24" y1="42" x2="936" y2="42" stroke="{BORDER}" stroke-dasharray="2 4"/>
+      <line x1="24" y1="43" x2="936" y2="43" stroke="{HAIRLINE}"/>
       {"".join(month_marks)}
       {day_labels}
-      {"".join(rects)}
-      <text x="24" y="193" class="mono" font-size="9.5" fill="{TEXT_MUTED}">SOURCE: github.com/users/Raj1952/contributions  ·  auto-refreshed daily</text>
-      <text x="936" y="193" text-anchor="end" class="mono" font-size="9.5" fill="{TEXT_MUTED}">{esc(c["range_start"])}  →  {esc(c["range_end"])}</text>
+      <g clip-path="url(#hmClip)">
+        {"".join(rects)}
+        <rect class="shimmer" x="44" y="62" width="120" height="122" fill="url(#filmShimmer)"/>
+      </g>
+      <text x="24" y="195" class="mono" font-size="9" letter-spacing="0.8" fill="{DIM}">DAILY AUTO-SYNC  ·  github.com/users/Raj1952/contributions</text>
     """
-    return svg_wrap(960, 208, body, styles, title="Contribution Exposure Log")
+    return svg_wrap(960, 210, body, styles, title="Contribution Exposure Log")
 
 
 def render_activity(data: dict) -> str:
@@ -425,204 +462,190 @@ def render_activity(data: dict) -> str:
     styles = f"""
       .mono {{ font-family: {MONO}; }}
       .sans {{ font-family: {SANS}; }}
-      @keyframes peakGlow {{
-        0%, 100% {{ opacity: 1; }}
-        50% {{ opacity: 0.78; }}
-      }}
-      .bar-peak {{ animation: peakGlow 2.8s ease-in-out infinite; }}
+      @keyframes peakPulse {{ 0%, 100% {{ opacity: 1; }} 50% {{ opacity: 0.78; }} }}
+      .peak {{ animation: peakPulse 3s ease-in-out infinite; }}
     """
 
-    chart_x = 32
-    chart_y = 58
-    chart_h = 98
-    slot_w = 45
-    bar_w = 24
-
+    cx0, cy0, ch, slot, bw = 38, 60, 96, 44, 24
     grid = []
     for frac in [0.0, 0.5, 1.0]:
-        gy = chart_y + chart_h * (1 - frac)
-        val = round(max_val * frac)
-        grid.append(f'<line x1="{chart_x}" y1="{gy:.1f}" x2="574" y2="{gy:.1f}" stroke="{BORDER}" stroke-dasharray="2 4"/>')
+        gy = cy0 + ch * (1 - frac)
+        grid.append(f'<line x1="{cx0}" y1="{gy:.1f}" x2="566" y2="{gy:.1f}" stroke="{HAIRLINE}" stroke-dasharray="2 4"/>')
         if frac > 0:
-            grid.append(f'<text x="{chart_x-8}" y="{gy+3:.1f}" text-anchor="end" class="mono" font-size="8.5" fill="{TEXT_MUTED}">{val}</text>')
+            grid.append(f'<text x="{cx0-10}" y="{gy+3:.1f}" text-anchor="end" class="mono" font-size="8.5" fill="{DIM}">{round(max_val*frac)}</text>')
 
     bars = []
     for i, m in enumerate(monthly):
         cnt = m["count"]
-        month_num = int(m["ym"].split("-")[1])
-        label = MONTH_NAMES[month_num - 1]
-        bx = chart_x + 12 + i * slot_w
-        bh = (cnt / max_val) * (chart_h - 8) if cnt > 0 else 2
-        by = chart_y + chart_h - bh
+        m_num = int(m["ym"].split("-")[1])
+        lbl = MONTH_NAMES[m_num - 1]
+        bx = cx0 + 10 + i * slot
+        bh = (cnt / max_val) * (ch - 8) if cnt > 0 else 2
+        by = cy0 + ch - bh
         is_peak = cnt == max_val and cnt > 0
-        fill = AMBER if is_peak else ("#B45309" if cnt >= 20 else ("#78350F" if cnt > 0 else "#1E2433"))
-        cls = "bar-peak" if is_peak else ""
-        cls_attr = f' class="{cls}"' if cls else ""
-        bars.append(
-            f'<rect{cls_attr} x="{bx}" y="{by:.1f}" '
-            f'width="{bar_w}" height="{bh:.1f}" rx="3.5" fill="{fill}">'
-            f'<title>{m["ym"]}: {cnt}</title></rect>'
-        )
+        fill = MARIGOLD if is_peak else (AMBER_DEEP if cnt >= 20 else ("#59380A" if cnt > 0 else "#191D27"))
+        cls = ' class="peak"' if is_peak else ""
+        bars.append(f'<rect{cls} x="{bx}" y="{by:.1f}" width="{bw}" height="{bh:.1f}" rx="3" fill="{fill}"/>')
         if cnt > 0:
             bars.append(
-                f'<text x="{bx + bar_w/2:.1f}" y="{by-5:.1f}" text-anchor="middle" class="mono" '
-                f'font-size="9" font-weight="{"700" if is_peak else "500"}" fill="{AMBER_SOFT if is_peak else TEXT_DIM}">{cnt}</text>'
+                f'<text x="{bx+bw/2:.1f}" y="{by-6:.1f}" text-anchor="middle" class="mono" '
+                f'font-size="9" font-weight="{"700" if is_peak else "500"}" fill="{IVORY if is_peak else ASH}">{cnt}</text>'
             )
         bars.append(
-            f'<text x="{bx + bar_w/2:.1f}" y="{chart_y+chart_h+16}" text-anchor="middle" '
-            f'class="mono" font-size="9" fill="{TEXT if is_peak else TEXT_MUTED}">{label}</text>'
+            f'<text x="{bx+bw/2:.1f}" y="{cy0+ch+16}" text-anchor="middle" class="mono" '
+            f'font-size="9" fill="{IVORY if is_peak else MUTED}">{lbl}</text>'
         )
 
-    # Right 2x2 KPI tiles
-    busiest_dt = dt.date.fromisoformat(c["busiest_date"])
-    busiest_lbl = f'{MONTH_NAMES[busiest_dt.month-1]} {busiest_dt.day}'
-    kpis = [
-        ("ACTIVE DAYS", f'{c["active_days"]}', "out of 365 days", CYAN),
-        ("LONGEST STREAK", f'{c["longest_streak"]}d', "consecutive days", AMBER),
-        ("CURRENT STREAK", f'{c["current_streak"]}d', "and counting", EMERALD),
-        ("BUSIEST DAY", f'{c["busiest_count"]}', f"commits on {busiest_lbl}", CORAL),
+    # Right column: 3 crisp Focus Area rows (hairline editorial, no fake numbers!)
+    focus_items = [
+        ("Explainable AI & ML", "Forecasting, SHAP & multi-user RAG", SAFFRON),
+        ("Native Mobile Systems", "SwiftUI & Jetpack Compose care apps", IVORY),
+        ("Cloud & Interactive Web", "AWS, CI/CD & TypeScript experiences", ASH),
     ]
-    kpi_svg = []
-    for idx, (lbl, big, sub, acc) in enumerate(kpis):
-        col = idx % 2
-        row = idx // 2
-        kx = 602 + col * 172
-        ky = 50 + row * 68
-        kpi_svg.append(
-            f"""
-            <rect x="{kx}" y="{ky}" width="162" height="58" rx="9" fill="{SURFACE}" stroke="{BORDER}"/>
-            <rect x="{kx}" y="{ky+12}" width="2.5" height="34" rx="1.2" fill="{acc}"/>
-            <text x="{kx+13}" y="{ky+19}" class="mono" font-size="8.8" letter-spacing="0.9" fill="{TEXT_MUTED}">{lbl}</text>
-            <text x="{kx+13}" y="{ky+43}" class="mono" font-size="22" font-weight="800" fill="{TEXT}">{big}</text>
-            <text x="{kx+152}" y="{ky+42}" text-anchor="end" class="mono" font-size="8.5" fill="{TEXT_MUTED}">{esc(sub)}</text>
-            """
-        )
+    focus_svg = []
+    for i, (title, sub, dot_col) in enumerate(focus_items):
+        fy = 66 + i * 38
+        if i > 0:
+            focus_svg.append(f'<line x1="606" y1="{fy-12}" x2="932" y2="{fy-12}" stroke="{HAIRLINE}"/>')
+        focus_svg.append(f'<circle cx="612" cy="{fy+2}" r="3" fill="{dot_col}"/>')
+        focus_svg.append(f'<text x="625" y="{fy+6}" class="sans" font-size="13" font-weight="600" fill="{IVORY}">{esc(title)}</text>')
+        focus_svg.append(f'<text x="625" y="{fy+21}" class="mono" font-size="9.5" fill="{MUTED}">{esc(sub)}</text>')
 
     body = f"""
-      <rect x="0.5" y="0.5" width="959" height="193" rx="12" fill="{BG}" stroke="{BORDER}"/>
-      <text x="24" y="30" class="mono" font-size="11" font-weight="700" letter-spacing="1.4" fill="{AMBER}">// MONTHLY CADENCE &amp; TELEMETRY</text>
-      <text x="574" y="30" text-anchor="end" class="mono" font-size="9.5" fill="{TEXT_MUTED}">last 12 months</text>
-      <line x1="24" y1="42" x2="574" y2="42" stroke="{BORDER}" stroke-dasharray="2 4"/>
+      <rect x="0.5" y="0.5" width="959" height="193" rx="12" fill="{BG}" stroke="{HAIRLINE}"/>
+      <text x="24" y="30" class="mono" font-size="10.2" font-weight="700" letter-spacing="1.6" fill="{SAFFRON}">MONTHLY CADENCE</text>
+      <text x="566" y="30" text-anchor="end" class="mono" font-size="9.2" fill="{DIM}">PEAK: JUN ({max_val})</text>
+      <line x1="24" y1="43" x2="566" y2="43" stroke="{HAIRLINE}"/>
       {"".join(grid)}
       {"".join(bars)}
-      <line x1="588" y1="22" x2="588" y2="174" stroke="{BORDER}"/>
-      {"".join(kpi_svg)}
+
+      <line x1="586" y1="20" x2="586" y2="174" stroke="{HAIRLINE}"/>
+      <text x="606" y="30" class="mono" font-size="10.2" font-weight="700" letter-spacing="1.6" fill="{SAFFRON}">CRAFT FOCUS</text>
+      <line x1="606" y1="43" x2="932" y2="43" stroke="{HAIRLINE}"/>
+      {"".join(focus_svg)}
     """
-    return svg_wrap(960, 194, body, styles, title="Monthly Activity and Telemetry")
+    return svg_wrap(960, 194, body, styles, title="Monthly Cadence and Craft Focus")
 
 
 def render_stack() -> str:
     styles = f".mono {{ font-family: {MONO}; }}"
     rows = [
-        ("LANGUAGES ", AMBER, ["Python", "Kotlin", "Swift", "TypeScript", "Java", "C", "SQL"]),
-        ("AI / ML   ", CYAN, ["TensorFlow", "scikit-learn", "XGBoost", "SHAP", "ChromaDB", "Pandas", "NumPy"]),
-        ("APP & WEB ", EMERALD, ["SwiftUI", "Jetpack Compose", "Flutter", "FastAPI", "Streamlit", "HTML / CSS"]),
-        ("CLOUD/OPS ", CORAL, ["AWS", "Firebase", "Supabase", "GitHub Actions", "Docker", "Jenkins", "Git"]),
+        ("LANGUAGES", ["Python", "Kotlin", "Swift", "TypeScript", "Java", "C", "SQL"]),
+        ("AI & DATA", ["TensorFlow", "scikit-learn", "XGBoost", "SHAP", "ChromaDB", "Pandas", "NumPy"]),
+        ("APP & WEB", ["SwiftUI", "Jetpack Compose", "Flutter", "FastAPI", "Streamlit", "HTML / CSS"]),
+        ("CLOUD / OPS", ["AWS", "Firebase", "Supabase", "GitHub Actions", "Docker", "Jenkins", "Git"]),
     ]
-
-    content = []
-    for r_idx, (cat, acc, items) in enumerate(rows):
-        y = 66 + r_idx * 30
-        content.append(
-            f'<text x="26" y="{y+15}" class="mono" font-size="10.2" font-weight="700" letter-spacing="0.9" fill="{acc}">{esc(cat)}</text>'
-        )
-        px = 132.0
+    out = [
+        f'<rect x="0.5" y="0.5" width="959" height="175" rx="12" fill="{BG}" stroke="{HAIRLINE}"/>',
+        f'<text x="24" y="29" class="mono" font-size="10.2" font-weight="700" letter-spacing="1.6" fill="{SAFFRON}">TOOLKIT INDEX</text>',
+        f'<text x="936" y="29" text-anchor="end" class="mono" font-size="9.2" letter-spacing="1" fill="{DIM}">VERIFIED ACROSS SHIPPED REPOS</text>',
+    ]
+    for r, (label, items) in enumerate(rows):
+        y = 42 + r * 32
+        out.append(f'<line x1="24" y1="{y}" x2="936" y2="{y}" stroke="{HAIRLINE}"/>')
+        out.append(f'<text x="24" y="{y+20}" class="mono" font-size="9.4" font-weight="600" letter-spacing="1.1" fill="{ASH}">{esc(label)}</text>')
+        px = 144.0
         for item in items:
-            pw = max(44, len(item) * 6.5 + 26)
-            content.append(
-                f'<rect x="{px:.0f}" y="{y-1}" width="{pw:.0f}" height="22" rx="5" fill="{SURFACE}" stroke="{BORDER}"/>'
-                f'<circle cx="{px+10:.0f}" cy="{y+10}" r="2.2" fill="{acc}" opacity="0.85"/>'
-                f'<text x="{px+18:.0f}" y="{y+14}" class="mono" font-size="10.4" fill="{TEXT_DIM}">{esc(item)}</text>'
+            pw = max(44, len(item) * 6.5 + 22)
+            out.append(
+                f'<rect x="{px:.0f}" y="{y+6}" width="{pw:.0f}" height="20" rx="4" fill="{SURFACE}" stroke="{HAIRLINE_HI}"/>'
+                f'<text x="{px+pw/2:.1f}" y="{y+19.5}" text-anchor="middle" class="mono" font-size="9.8" fill="{IVORY}">{esc(item)}</text>'
             )
             px += pw + 8
-
-    body = f"""
-      <rect x="0.5" y="0.5" width="959" height="191" rx="12" fill="{BG}" stroke="{BORDER}"/>
-      <text x="24" y="30" class="mono" font-size="11" font-weight="700" letter-spacing="1.4" fill="{AMBER}">// TOOLKIT MATRIX</text>
-      <text x="936" y="30" text-anchor="end" class="mono" font-size="9.5" fill="{TEXT_MUTED}">$ stack --list --verified</text>
-      <line x1="24" y1="42" x2="936" y2="42" stroke="{BORDER}" stroke-dasharray="2 4"/>
-      {"".join(content)}
-    """
-    return svg_wrap(960, 192, body, styles, title="Toolkit Matrix")
+    return svg_wrap(960, 176, "".join(out), styles, title="Toolkit Index")
 
 
 def render_section_work(data: dict) -> str:
     n = data["user"]["public_repos"]
     styles = f".mono {{ font-family: {MONO}; }}"
     body = f"""
-      <text x="2" y="27" class="mono" font-size="11.5" font-weight="700" letter-spacing="1.6" fill="{AMBER}">// SELECTED WORK</text>
-      <line x1="160" y1="23" x2="770" y2="23" stroke="{BORDER}" stroke-dasharray="3 4"/>
-      <text x="958" y="27" text-anchor="end" class="mono" font-size="10.2" fill="{TEXT_MUTED}">6 featured  ·  {n} public repos ↗</text>
+      <text x="2" y="28" class="mono" font-size="10.5" font-weight="700" letter-spacing="2.0" fill="{SAFFRON}">SELECTED WORK</text>
+      <line x1="146" y1="24" x2="774" y2="24" stroke="{HAIRLINE_HI}"/>
+      <text x="958" y="28" text-anchor="end" class="mono" font-size="9.8" letter-spacing="0.8" fill="{ASH}">6 featured  ·  {n} public repos ↗</text>
     """
-    return svg_wrap(960, 40, body, styles, title="Selected Work")
+    return svg_wrap(960, 42, body, styles, title="Selected Work")
 
 
 def render_repo_card(repo: dict, col: int) -> str:
-    """col in {0, 1, 2}: aligns left=0, right=960 flush with equal 12px gutters."""
     x_off = [0, 4, 8][col]
     name = repo["name"]
     lang = repo["language"] or "Code"
     stars = repo["stars"]
-    lcol = LANG_COLORS.get(lang, TEXT_DIM)
-    accent = REPO_ACCENTS.get(name, AMBER)
-    tag = REPO_TAGS.get(name, "PROJECT")
-    b1, b2 = REPO_BLURBS.get(name, (repo.get("description", "")[:42], repo.get("description", "")[42:84]))
     pushed = repo.get("pushed_at", "")
-
-    styles = f".mono {{ font-family: {MONO}; }} .sans {{ font-family: {SANS}; }}"
-    star_part = (
-        f'<text x="{x_off+292}" y="125" text-anchor="end" class="mono" font-size="10.2" fill="{AMBER}">★ {stars}</text>'
-        if stars > 0
-        else f'<text x="{x_off+292}" y="125" text-anchor="end" class="mono" font-size="9.5" fill="{TEXT_MUTED}">↗ open</text>'
+    tag, b1, b2, is_flagship = REPO_META.get(
+        name, ("PROJECT", repo.get("description", "")[:42], repo.get("description", "")[42:84], False)
     )
+    top_bar = MARIGOLD if is_flagship else HAIRLINE_HI
+    top_w = 56 if is_flagship else 28
+    dot_col = MARIGOLD if is_flagship else ASH
+    star_part = (
+        f'<text x="{x_off+292}" y="128" text-anchor="end" class="mono" font-size="10" font-weight="600" fill="{MARIGOLD}">★ {stars}</text>'
+        if stars > 0
+        else f'<text x="{x_off+292}" y="128" text-anchor="end" class="mono" font-size="9.5" fill="{MUTED}">view ↗</text>'
+    )
+    styles = f".mono {{ font-family: {MONO}; }} .sans {{ font-family: {SANS}; }}"
     body = f"""
-      <rect x="{x_off+0.5}" y="0.5" width="311" height="145" rx="12" fill="{SURFACE}" stroke="{BORDER}"/>
-      <rect x="{x_off+18}" y="0.5" width="38" height="2.5" rx="1.2" fill="{accent}"/>
-      <text x="{x_off+20}" y="27" class="mono" font-size="9.3" font-weight="700" letter-spacing="1.0" fill="{accent}">{esc(tag)}</text>
-      <text x="{x_off+292}" y="27" text-anchor="end" class="mono" font-size="8.8" fill="#475569">{esc(pushed)}</text>
+      <rect x="{x_off+0.5}" y="0.5" width="311" height="147" rx="12" fill="{BG}" stroke="{HAIRLINE_HI if is_flagship else HAIRLINE}"/>
+      <rect x="{x_off+20}" y="0.5" width="{top_w}" height="2.4" rx="1.2" fill="{top_bar}"/>
+      <text x="{x_off+20}" y="28" class="mono" font-size="9" font-weight="700" letter-spacing="1.2" fill="{SAFFRON if is_flagship else MUTED}">{esc(tag)}</text>
+      <text x="{x_off+292}" y="28" text-anchor="end" class="mono" font-size="8.6" fill="{DIM}">{esc(pushed)}</text>
 
-      <text x="{x_off+20}" y="53" class="mono" font-size="15" font-weight="700" fill="{TEXT}">{esc(name)}</text>
-      <text x="{x_off+20}" y="77" class="sans" font-size="12" fill="{TEXT_DIM}">{esc(b1)}</text>
-      <text x="{x_off+20}" y="95" class="sans" font-size="12" fill="{TEXT_DIM}">{esc(b2)}</text>
+      <text x="{x_off+20}" y="55" class="sans" font-size="17" font-weight="700" letter-spacing="-0.3" fill="{IVORY}">{esc(name)}</text>
+      <text x="{x_off+20}" y="79" class="sans" font-size="12" fill="{ASH}">{esc(b1)}</text>
+      <text x="{x_off+20}" y="97" class="sans" font-size="12" fill="{ASH}">{esc(b2)}</text>
 
-      <line x1="{x_off+20}" y1="109" x2="{x_off+292}" y2="109" stroke="{BORDER}" stroke-dasharray="2 3"/>
-      <circle cx="{x_off+25}" cy="121.5" r="4" fill="{lcol}"/>
-      <text x="{x_off+35}" y="125" class="mono" font-size="10" fill="{TEXT_DIM}">{esc(lang)}</text>
+      <line x1="{x_off+20}" y1="112" x2="{x_off+292}" y2="112" stroke="{HAIRLINE}"/>
+      <circle cx="{x_off+24}" cy="124.5" r="3" fill="{dot_col}"/>
+      <text x="{x_off+33}" y="128" class="mono" font-size="9.8" fill="{ASH}">{esc(lang)}</text>
       {star_part}
     """
-    return svg_wrap(320, 146, body, styles, title=f"{name} repository card")
+    return svg_wrap(320, 148, body, styles, title=f"{name} repository")
 
 
-def render_footer_bar(data: dict) -> str:
+def render_footer(data: dict) -> str:
     updated = data.get("updated_at", "")
     styles = f".mono {{ font-family: {MONO}; }}"
     body = f"""
-      <rect x="0.5" y="0.5" width="959" height="45" rx="10" fill="{SURFACE_ALT}" stroke="{BORDER}"/>
-      <text x="20" y="27" class="mono" font-size="10.5" fill="{AMBER}">[◎]<tspan fill="{TEXT_MUTED}">  EOF  ·  auto-rendered via GitHub Actions (pure stdlib)  ·  last shutter {esc(updated)}</tspan></text>
-      <text x="940" y="27" text-anchor="end" class="mono" font-size="10.2" fill="{EMERALD}">● exit 0</text>
+      <rect x="0.5" y="0.5" width="959" height="47" rx="10" fill="{VOID}" stroke="{HAIRLINE}"/>
+      <g>
+        <circle cx="26" cy="24" r="6" fill="none" stroke="{SAFFRON}" stroke-width="1.1" stroke-dasharray="3 2.5"/>
+        <circle cx="26" cy="24" r="1.8" fill="{MARIGOLD}"/>
+        <animateTransform attributeName="transform" type="rotate" from="0 26 24" to="360 26 24" dur="18s" repeatCount="indefinite"/>
+      </g>
+      <text x="44" y="27.5" class="mono" font-size="9.6" letter-spacing="1.2" fill="{ASH}">RAJVARDHAN JAGTAP <tspan fill="{DIM}">·</tspan> FINDING THE RIGHT PERSPECTIVE</text>
+      <text x="936" y="27.5" text-anchor="end" class="mono" font-size="9.4" letter-spacing="1.0" fill="{MUTED}">AUTO-SYNCED {esc(updated)}  ·  <tspan fill="{LIVE}">● LIVE</tspan></text>
     """
-    return svg_wrap(960, 46, body, styles, title="Profile Footer")
+    return svg_wrap(960, 48, body, styles, title="Profile Colophon")
 
 
 def main() -> int:
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-    ascii_lines = ASCII_PATH.read_text(encoding="utf-8").splitlines()
     CARDS_DIR.mkdir(parents=True, exist_ok=True)
+    # Remove old unused pillar/footer-bar cards from prior theme
+    for old in ("pillars.svg", "footer-bar.svg"):
+        p = CARDS_DIR / old
+        if p.exists():
+            p.unlink()
 
-    (CARDS_DIR / "hero.svg").write_text(render_hero(data, ascii_lines), encoding="utf-8")
-    (CARDS_DIR / "pillars.svg").write_text(render_pillars(), encoding="utf-8")
+    (CARDS_DIR / "hero.svg").write_text(render_hero(data), encoding="utf-8")
+    (CARDS_DIR / "marquee.svg").write_text(render_marquee(), encoding="utf-8")
+    (CARDS_DIR / "telemetry.svg").write_text(render_telemetry(data), encoding="utf-8")
     (CARDS_DIR / "heatmap.svg").write_text(render_heatmap(data), encoding="utf-8")
     (CARDS_DIR / "activity.svg").write_text(render_activity(data), encoding="utf-8")
     (CARDS_DIR / "stack.svg").write_text(render_stack(), encoding="utf-8")
     (CARDS_DIR / "section-work.svg").write_text(render_section_work(data), encoding="utf-8")
-    (CARDS_DIR / "footer-bar.svg").write_text(render_footer_bar(data), encoding="utf-8")
+    (CARDS_DIR / "footer.svg").write_text(render_footer(data), encoding="utf-8")
 
     for i, repo in enumerate(data["featured_repos"][:6]):
-        col = i % 3
         fname = f"repo-{repo['name'].lower()}.svg"
-        (CARDS_DIR / fname).write_text(render_repo_card(repo, col), encoding="utf-8")
+        (CARDS_DIR / fname).write_text(render_repo_card(repo, i % 3), encoding="utf-8")
 
-    print(f"Rendered all cards into {CARDS_DIR}")
+    # Strictly validate every generated SVG as well-formed XML
+    import xml.etree.ElementTree as ET
+    for svg_file in sorted(CARDS_DIR.glob("*.svg")):
+        ET.fromstring(svg_file.read_text(encoding="utf-8"))
+
+    print(f"Rendered & XML-validated {len(list(CARDS_DIR.glob('*.svg')))} Marigold & Carbon SVGs into {CARDS_DIR}")
     return 0
 
 

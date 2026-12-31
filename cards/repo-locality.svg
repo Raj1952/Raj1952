@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="146" viewBox="0 0 320 146" role="img"><title>Locality repository card</title><style>.mono { font-family: ui-monospace, 'SFMono-Regular', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono', monospace; } .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Helvetica, Arial, sans-serif; }</style>
-      <rect x="0.5" y="0.5" width="311" height="145" rx="12" fill="#11151E" stroke="#222938"/>
-      <rect x="18" y="0.5" width="38" height="2.5" rx="1.2" fill="#38BDF8"/>
-      <text x="20" y="27" class="mono" font-size="9.3" font-weight="700" letter-spacing="1.0" fill="#38BDF8">GEO · ML</text>
-      <text x="292" y="27" text-anchor="end" class="mono" font-size="8.8" fill="#475569">2026-12-27</text>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="148" viewBox="0 0 320 148" role="img"><title>Locality repository</title><style>.mono { font-family: ui-monospace, 'SFMono-Regular', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace; } .sans { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; }</style>
+      <rect x="0.5" y="0.5" width="311" height="147" rx="12" fill="#0A0B0F" stroke="#1F232E"/>
+      <rect x="20" y="0.5" width="28" height="2.4" rx="1.2" fill="#2E3444"/>
+      <text x="20" y="28" class="mono" font-size="9" font-weight="700" letter-spacing="1.2" fill="#687082">SPATIAL · ML</text>
+      <text x="292" y="28" text-anchor="end" class="mono" font-size="8.6" fill="#434957">2026-12-27</text>
 
-      <text x="20" y="53" class="mono" font-size="15" font-weight="700" fill="#F1F5F9">Locality</text>
-      <text x="20" y="77" class="sans" font-size="12" fill="#94A3B8">Mumbai location intelligence across 137</text>
-      <text x="20" y="95" class="sans" font-size="12" fill="#94A3B8">localities using OSM, ML &amp; Streamlit.</text>
+      <text x="20" y="55" class="sans" font-size="17" font-weight="700" letter-spacing="-0.3" fill="#F8F7F4">Locality</text>
+      <text x="20" y="79" class="sans" font-size="12" fill="#A1A7B5">Mumbai business viability across 137</text>
+      <text x="20" y="97" class="sans" font-size="12" fill="#A1A7B5">localities via OpenStreetMap &amp; Streamlit.</text>
 
-      <line x1="20" y1="109" x2="292" y2="109" stroke="#222938" stroke-dasharray="2 3"/>
-      <circle cx="25" cy="121.5" r="4" fill="#38BDF8"/>
-      <text x="35" y="125" class="mono" font-size="10" fill="#94A3B8">Python</text>
-      <text x="292" y="125" text-anchor="end" class="mono" font-size="10.2" fill="#F59E0B">★ 1</text>
+      <line x1="20" y1="112" x2="292" y2="112" stroke="#1F232E"/>
+      <circle cx="24" cy="124.5" r="3" fill="#A1A7B5"/>
+      <text x="33" y="128" class="mono" font-size="9.8" fill="#A1A7B5">Python</text>
+      <text x="292" y="128" text-anchor="end" class="mono" font-size="10" font-weight="600" fill="#FCC729">★ 1</text>
     </svg>

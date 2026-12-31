@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="40" viewBox="0 0 960 40" role="img"><title>Selected Work</title><style>.mono { font-family: ui-monospace, 'SFMono-Regular', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono', monospace; }</style>
-      <text x="2" y="27" class="mono" font-size="11.5" font-weight="700" letter-spacing="1.6" fill="#F59E0B">// SELECTED WORK</text>
-      <line x1="160" y1="23" x2="770" y2="23" stroke="#222938" stroke-dasharray="3 4"/>
-      <text x="958" y="27" text-anchor="end" class="mono" font-size="10.2" fill="#64748B">6 featured  ·  22 public repos ↗</text>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="960" height="42" viewBox="0 0 960 42" role="img"><title>Selected Work</title><style>.mono { font-family: ui-monospace, 'SFMono-Regular', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace; }</style>
+      <text x="2" y="28" class="mono" font-size="10.5" font-weight="700" letter-spacing="2.0" fill="#F5A623">SELECTED WORK</text>
+      <line x1="146" y1="24" x2="774" y2="24" stroke="#2E3444"/>
+      <text x="958" y="28" text-anchor="end" class="mono" font-size="9.8" letter-spacing="0.8" fill="#A1A7B5">6 featured  ·  22 public repos ↗</text>
     </svg>
