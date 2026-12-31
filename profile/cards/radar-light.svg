@@ -21,8 +21,8 @@
     <text x="488" y="112" font-size="12.5" fill="#091324">Web &amp; TypeScript</text><text x="832" y="112" text-anchor="end" font-size="12.5" font-weight="700" fill="#0284C7">55%</text><rect x="488" y="121" width="344" height="12" rx="6" fill="#E4ECF7"/><rect x="488" y="121" width="189.2" height="12" rx="6" fill="#0284C7"/><text x="488" y="164" font-size="12.5" fill="#091324">AI / ML &amp; Python</text><text x="832" y="164" text-anchor="end" font-size="12.5" font-weight="700" fill="#2563EB">35%</text><rect x="488" y="173" width="344" height="12" rx="6" fill="#E4ECF7"/><rect x="488" y="173" width="120.4" height="12" rx="6" fill="#2563EB"/><text x="488" y="216" font-size="12.5" fill="#091324">Native Mobile (iOS/And)</text><text x="832" y="216" text-anchor="end" font-size="12.5" font-weight="700" fill="#7F52FF">10%</text><rect x="488" y="225" width="344" height="12" rx="6" fill="#E4ECF7"/><rect x="488" y="225" width="34.4" height="12" rx="6" fill="#7F52FF"/>
 
     <line x1="876" y1="76" x2="876" y2="254" stroke="#D6E1F2"/>
-    <path d="M998,186 A74,74 0 0,1 1146,186" fill="none" stroke="#E4ECF7" stroke-width="16" stroke-linecap="round"/><path class="gArc" d="M998,186 A74,74 0 0,1 1146,186" fill="none" stroke="#0284C7" stroke-width="16" stroke-linecap="round" stroke-dasharray="62.0 232.5"/>
-    <text x="1072" y="168" text-anchor="middle" font-size="36" font-weight="700" fill="#091324">32</text>
+    <path d="M998,186 A74,74 0 0,1 1146,186" fill="none" stroke="#E4ECF7" stroke-width="16" stroke-linecap="round"/><path class="gArc" d="M998,186 A74,74 0 0,1 1146,186" fill="none" stroke="#0284C7" stroke-width="16" stroke-linecap="round" stroke-dasharray="60.1 232.5"/>
+    <text x="1072" y="168" text-anchor="middle" font-size="36" font-weight="700" fill="#091324">31</text>
     <text x="1072" y="188" text-anchor="middle" font-size="11" fill="#516582">ACTIVE DAYS</text>
-    <text x="1072" y="224" text-anchor="middle" font-size="11.5" fill="#091324">Peak: <tspan fill="#0284C7" font-weight="700">22</tspan>  ·  Best: <tspan fill="#0284C7" font-weight="700">6d</tspan></text>
+    <text x="1072" y="224" text-anchor="middle" font-size="11.5" fill="#091324">Peak: <tspan fill="#0284C7" font-weight="700">29</tspan>  ·  Best: <tspan fill="#0284C7" font-weight="700">6d</tspan></text>
   </svg>
