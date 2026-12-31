@@ -37,11 +37,14 @@ jobs:
       - name: Render light & dark SVG cards
         run: node profile/render.mjs
 
+      - name: Build interactive Glacier Cobalt dashboard
+        run: node profile/build_dashboard.mjs
+
       - name: Commit updated cards
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add profile/cards/*.svg README.md
+          git add profile/cards/*.svg docs/index.html README.md
           git diff --cached --quiet && echo "No changes to commit" && exit 0
           git commit -m "chore: refresh square profile cards [skip ci]"
           git push
