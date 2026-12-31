@@ -23,35 +23,41 @@ const FONT_700_PATH = path.join(
 const font400Buf = await fs.readFile(FONT_400_PATH);
 const font700Buf = await fs.readFile(FONT_700_PATH);
 
-// ── Palettes: Electric Cobalt & Glacier Blue (zero yellow) ───────────────────
+// ── Palettes: bklit-ui inspired Electric Cobalt & Glacier Blue (zero yellow) ─
 const THEMES = {
   light: {
-    card: "#F5F8FD",
-    border: "#D5E0F0",
-    tile: "#ECF2FA",
-    text: "#0B1628",
-    muted: "#50627B",
-    empty: "#E3ECF7",
+    card: "#F6F9FE",
+    border: "#D6E1F2",
+    tile: "#EDF3FC",
+    grid: "#DCE6F5",
+    text: "#091324",
+    muted: "#516582",
+    empty: "#E4ECF7",
     accent: "#1D4ED8",
     accentBright: "#0284C7",
-    scale: ["#E3ECF7", "#B8D7FE", "#60A5FA", "#2563EB", "#1E3A8A"],
-    // 8-shade positive portrait ramp (deep obsidian hair -> luminous ice highlight)
+    accentSoft: "#DBEAFE",
+    scale: ["#E4ECF7", "#B8D7FE", "#60A5FA", "#2563EB", "#1E3A8A"],
     portrait: ["#081120", "#112544", "#183B6E", "#1F58A6", "#2E7DD6", "#58A6F8", "#9CCBFF", "#E0F0FF"],
-    badgeBg: "#E6EEF9",
+    badgeBg: "#E6EFFB",
+    tooltipBg: "#0C172A",
+    tooltipText: "#F8FAFC",
   },
   dark: {
     card: "#090D16",
-    border: "#1A253A",
-    tile: "#0E1523",
+    border: "#1A263C",
+    tile: "#0E1524",
+    grid: "#152035",
     text: "#F1F5F9",
-    muted: "#8BA0BC",
-    empty: "#121B2D",
+    muted: "#89A0BE",
+    empty: "#121B2E",
     accent: "#3B9EFF",
     accentBright: "#7DD3FC",
-    scale: ["#121B2D", "#15365B", "#1C62B5", "#3B9EFF", "#7DD3FC"],
-    // 8-shade portrait ramp (deep navy hair -> crisp glacier highlight)
+    accentSoft: "#122645",
+    scale: ["#121B2E", "#15365B", "#1C62B5", "#3B9EFF", "#7DD3FC"],
     portrait: ["#13223A", "#1C3558", "#224B7D", "#2865AC", "#3885DB", "#60AEFA", "#9AD0FF", "#E6F4FF"],
-    badgeBg: "#131D30",
+    badgeBg: "#121D32",
+    tooltipBg: "#16233B",
+    tooltipText: "#F1F5F9",
   },
 };
 
@@ -83,9 +89,7 @@ const LANG_COLORS_LIGHT = {
   Batchfile: "#64748B",
 };
 
-// Crisp ASCII density ramp mapped across 8 luminance bands
 const ASCII_RAMP = [".", ":", "-", "=", "+", "*", "#", "@"];
-
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const PIXEL_FONT = {
@@ -114,12 +118,6 @@ const PIXEL_FONT = {
   X: ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
   Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
   Z: ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
-  "0": ["01110", "10011", "10101", "10101", "11001", "10001", "01110"],
-  "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
-  "2": ["01110", "10001", "00001", "00110", "01000", "10000", "11111"],
-  "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
-  "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
-  ".": ["00000", "00000", "00000", "00000", "00000", "01100", "01100"],
   " ": ["000", "000", "000", "000", "000", "000", "000"],
 };
 
@@ -181,7 +179,25 @@ function wrapSvg(w, h, body, styles, title) {
   );
 }
 
-// ── Load data (real GitHub JSON or honest Sample data fallback) ──────────────
+// Smooth Catmull-Rom -> cubic Bezier SVG path for bklit-style Area Chart
+function smoothPath(points) {
+  if (points.length < 2) return "";
+  let d = `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+    const c1x = p1.x + (p2.x - p0.x) / 6;
+    const c1y = p1.y + (p2.y - p0.y) / 6;
+    const c2x = p2.x - (p3.x - p1.x) / 6;
+    const c2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+// ── Load GitHub Data (real JSON or honest Sample data fallback) ──────────────
 let ghData = null;
 let isSample = false;
 try {
@@ -220,12 +236,35 @@ try {
   };
 }
 
+// Compute monthly aggregates & active-day telemetry from real calendar days
+function computeMonthly(days) {
+  const map = new Map();
+  let activeDays = 0;
+  let peakDay = { date: "", count: 0 };
+  for (const d of days) {
+    const ym = d.date.slice(0, 7);
+    map.set(ym, (map.get(ym) || 0) + d.count);
+    if (d.count > 0) activeDays++;
+    if (d.count > peakDay.count) peakDay = { date: d.date, count: d.count };
+  }
+  const monthly = [...map.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .slice(-12)
+    .map(([ym, count]) => ({
+      ym,
+      label: MONTH_NAMES[Number(ym.slice(5, 7)) - 1],
+      count,
+    }));
+  return { monthly, activeDays, peakDay };
+}
+
+const metrics = computeMonthly(ghData.calendar.days);
+
 // ── Tight, ultra-crisp 44x44 ASCII + square portrait grid ────────────────────
 const P_SIZE = 44;
 async function loadPortraitGrid() {
   const avatarPath = path.join(__dirname, "avatar.jpg");
   const meta = await sharp(avatarPath).metadata();
-  // Tighter crop focused cleanly on hairline -> eyes -> mustache -> chin -> collar
   const cropW = Math.round(meta.width * 0.34);
   const cropH = Math.round(meta.height * 0.42);
   const left = Math.round(meta.width * 0.31);
@@ -235,7 +274,7 @@ async function loadPortraitGrid() {
     .extract({ left, top, width: cropW, height: cropH })
     .sharpen({ sigma: 1.4, m1: 1.2, m2: 0.6 })
     .modulate({ brightness: 1.06, saturation: 1.0 })
-    .linear(1.22, -16) // crisp facial contour contrast!
+    .linear(1.22, -16)
     .resize(P_SIZE, P_SIZE, { fit: "cover", position: "top", kernel: "lanczos3" })
     .removeAlpha()
     .raw()
@@ -248,10 +287,9 @@ async function loadPortraitGrid() {
       const i = (y * P_SIZE + x) * 3;
       const r = data[i], g = data[i + 1], b = data[i + 2];
       if (Math.max(r, g, b) <= 8) {
-        row.push(-1); // studio black -> subtle empty grid cell
+        row.push(-1);
       } else {
         const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-        // Slight gamma lift brings out eye/brow/mustache detail clearly
         const norm = Math.min(1, Math.pow(Math.max(0, lum / 255), 0.88));
         row.push(Math.min(7, Math.max(0, Math.floor(norm * 8))));
       }
@@ -263,7 +301,7 @@ async function loadPortraitGrid() {
 
 const portraitGrid = await loadPortraitGrid();
 
-// ── Card 1: Header (1280 x 420) — True ASCII + square hybrid portrait ────────
+// ── Card 1: Header (1280 x 420) — ASCII + Square Portrait + Pixel Name ───────
 async function renderHeader(mode) {
   const T = THEMES[mode];
   const sampleLabel = isSample ? " · Sample data" : "";
@@ -285,7 +323,6 @@ async function renderHeader(mode) {
         const fill = T.portrait[lvl];
         const ch = ASCII_RAMP[lvl];
         const bucket = (x + y) % 8;
-        // Text color subtly contrasts against the cell fill for crisp tactile ASCII relief!
         const chCol = mode === "dark"
           ? (lvl >= 6 ? "#0B1628" : "#E0F2FE")
           : (lvl >= 5 ? "#0C2D6B" : "#F0F7FF");
@@ -300,7 +337,6 @@ async function renderHeader(mode) {
     }
   }
 
-  // Right: 5x7 pixel name on contribution-square grid
   const name = config.shortName.toUpperCase().slice(0, 8);
   const nameCols = [];
   for (let ci = 0; ci < name.length; ci++) {
@@ -358,41 +394,13 @@ async function renderHeader(mode) {
   const styles = `
     ${ff}
     text{font-family:"JBM",monospace;}
-    @keyframes popLoop{
-      0%{opacity:1;transform:scale(1);}
-      74%{opacity:1;transform:scale(1);}
-      84%{opacity:0.12;transform:scale(0.68);}
-      92%{opacity:1;transform:scale(1.03);}
-      100%{opacity:1;transform:scale(1);}
-    }
-    @keyframes nameLoop{
-      0%{opacity:1;fill:${T.accentBright};}
-      50%{opacity:1;fill:${T.accent};}
-      72%{opacity:1;fill:${T.accentBright};}
-      83%{opacity:0.06;}
-      91%{opacity:1;fill:${T.accentBright};}
-      100%{opacity:1;fill:${T.accentBright};}
-    }
-    @keyframes sweep{
-      0%{transform:translateX(-220px);opacity:0;}
-      22%{opacity:0.38;}
-      46%{opacity:0.38;}
-      66%{transform:translateX(940px);opacity:0;}
-      100%{transform:translateX(940px);opacity:0;}
-    }
-    @keyframes scanY{
-      0%{transform:translateY(-10px);opacity:0;}
-      15%{opacity:0.32;}
-      85%{opacity:0.32;}
-      100%{transform:translateY(356px);opacity:0;}
-    }
-    @keyframes beamMove{
-      from{stroke-dashoffset:3400;}
-      to{stroke-dashoffset:0;}
-    }
+    @keyframes popLoop{0%,74%,100%{opacity:1;transform:scale(1);}84%{opacity:0.12;transform:scale(0.68);}92%{opacity:1;transform:scale(1.03);}}
+    @keyframes nameLoop{0%,72%,91%,100%{opacity:1;fill:${T.accentBright};}50%{fill:${T.accent};}83%{opacity:0.06;}}
+    @keyframes sweep{0%{transform:translateX(-220px);opacity:0;}22%,46%{opacity:0.38;}66%,100%{transform:translateX(940px);opacity:0;}}
+    @keyframes scanY{0%{transform:translateY(-10px);opacity:0;}15%,85%{opacity:0.32;}100%{transform:translateY(356px);opacity:0;}}
+    @keyframes beamMove{from{stroke-dashoffset:3400;}to{stroke-dashoffset:0;}}
     .fb{transform-box:fill-box;transform-origin:center;}
-    ${bucketCSS}
-    ${nameCSS}
+    ${bucketCSS}${nameCSS}
     .glint{animation:sweep 6s ease-in-out infinite;}
     .scan{animation:scanY 5.5s linear infinite;}
     .beam{stroke-dasharray:260 3140;animation:beamMove 10s linear infinite;}
@@ -469,20 +477,8 @@ async function renderAbout(mode) {
   const styles = `
     ${ff}
     text{font-family:"JBM",monospace;}
-    @keyframes drawLine{
-      0%{stroke-dashoffset:0;}
-      76%{stroke-dashoffset:0;}
-      85%{stroke-dashoffset:150;}
-      94%{stroke-dashoffset:0;}
-      100%{stroke-dashoffset:0;}
-    }
-    @keyframes commitLoop{
-      0%{opacity:1;transform:translateX(0);}
-      76%{opacity:1;transform:translateX(0);}
-      84%{opacity:0;transform:translateX(-10px);}
-      93%{opacity:1;transform:translateX(0);}
-      100%{opacity:1;transform:translateX(0);}
-    }
+    @keyframes drawLine{0%,76%,94%,100%{stroke-dashoffset:0;}85%{stroke-dashoffset:150;}}
+    @keyframes commitLoop{0%,76%,93%,100%{opacity:1;transform:translateX(0);}84%{opacity:0;transform:translateX(-10px);}}
     .bline{stroke-dasharray:150;animation:drawLine 12s ease-in-out infinite;}
     .c0{animation:commitLoop 12s ease-in-out infinite 0s;}
     .c1{animation:commitLoop 12s ease-in-out infinite 0.14s;}
@@ -500,7 +496,7 @@ async function renderAbout(mode) {
   return wrapSvg(1280, 256, body, styles, `About git log (${mode})`);
 }
 
-// ── Card 3: Tech Stack (8 x 2 flipping tiles with ORIGINAL brand logos!) ─────
+// ── Card 3: Tech Stack (8 x 2 flipping tiles with ORIGINAL brand logos) ──────
 async function renderStack(mode) {
   const T = THEMES[mode];
   const usedText = "TECH STACK tools original logos " + config.stack.map((s) => s.name).join(" ");
@@ -529,13 +525,7 @@ async function renderStack(mode) {
   const styles = `
     ${ff}
     text{font-family:"JBM",monospace;}
-    @keyframes flipLoop{
-      0%{opacity:1;transform:scaleX(1);}
-      76%{opacity:1;transform:scaleX(1);}
-      84%{opacity:0.1;transform:scaleX(0.08);}
-      92%{opacity:1;transform:scaleX(1);}
-      100%{opacity:1;transform:scaleX(1);}
-    }
+    @keyframes flipLoop{0%,76%,92%,100%{opacity:1;transform:scaleX(1);}84%{opacity:0.1;transform:scaleX(0.08);}}
     .tl{animation:flipLoop 12s ease-in-out infinite;}
   `;
   const body = `
@@ -548,67 +538,106 @@ async function renderStack(mode) {
   return wrapSvg(1280, 268, body, styles, `Tech stack (${mode})`);
 }
 
-// ── Card 4: Stats (half width 630 x 330, stacked log-scale block towers) ─────
+// ── Card 4: bklit-ui Smooth Area Chart + KPI Strip (half width 630 x 352) ────
 async function renderStats(mode) {
   const T = THEMES[mode];
   const s = ghData.stats;
-  const items = [
-    { label: "Commits", val: s.commits },
-    { label: "PRs", val: s.prs },
-    { label: "Issues", val: s.issues },
-    { label: "Stars", val: s.stars },
-    { label: "Repos", val: s.repos },
+  const monthly = metrics.monthly;
+  const maxM = Math.max(...monthly.map((m) => m.count), 1);
+  const peakM = monthly.reduce((a, b) => (b.count > a.count ? b : a), monthly[0]);
+
+  const kpis = [
+    { label: "COMMITS", val: s.commits },
+    { label: "PRS", val: s.prs },
+    { label: "STARS", val: s.stars },
+    { label: "REPOS", val: s.repos },
   ];
-  const sampleNote = isSample ? "Sample data" : `source: ${ghData.source}`;
-  const usedText = "STATS " + sampleNote + " " + items.map((i) => `${i.label} ${i.val}`).join(" ");
+  const usedText =
+    `ACTIVITY AREA CHART Peak: ${peakM.label} ${peakM.count} ` +
+    kpis.map((k) => `${k.label} ${k.val}`).join(" ") +
+    " " + monthly.map((m) => m.label).join(" ");
   const ff = await fontFaceCSS(usedText);
 
-  const maxLog = Math.max(...items.map((i) => Math.log10(i.val + 1)), 1);
-  const maxBlocks = 10;
-  const cols = [];
-  items.forEach((it, idx) => {
-    const cx = 64 + idx * 112;
-    const nBlocks = it.val === 0 ? 1 : Math.max(2, Math.round((Math.log10(it.val + 1) / maxLog) * maxBlocks));
-    for (let b = 0; b < nBlocks; b++) {
-      const by = 266 - b * 17;
-      const lvl = Math.min(4, Math.max(1, Math.ceil(((b + 1) / maxBlocks) * 4)));
-      cols.push(
-        `<rect class="blk" style="animation-delay:${(idx * 0.08 + b * 0.04).toFixed(2)}s" ` +
-        `x="${cx - 28}" y="${by}" width="56" height="12" rx="3" fill="${it.val === 0 ? T.empty : T.scale[lvl]}"/>`
+  // KPI strip
+  const kpiSvg = kpis
+    .map((k, i) => {
+      const kx = 34 + i * 144;
+      const divider = i > 0 ? `<line x1="${kx - 14}" y1="74" x2="${kx - 14}" y2="112" stroke="${T.border}"/>` : "";
+      return (
+        divider +
+        `<text x="${kx}" y="86" font-size="10.5" fill="${T.muted}">${k.label}</text>` +
+        `<text x="${kx}" y="113" font-size="24" font-weight="700" fill="${i === 0 ? T.accentBright : T.text}">${k.val}</text>`
       );
-    }
-    const topY = 266 - (nBlocks - 1) * 17 - 12;
-    cols.push(
-      `<text x="${cx}" y="${topY}" text-anchor="middle" font-size="18" font-weight="700" fill="${T.text}">${it.val}</text>`
-    );
-    cols.push(
-      `<text x="${cx}" y="302" text-anchor="middle" font-size="12.5" fill="${T.muted}">${esc(it.label)}</text>`
-    );
-  });
+    })
+    .join("");
+
+  // Smooth bklit-style Area Chart
+  const cx0 = 42, cx1 = 594, cyTop = 158, cyBot = 302;
+  const pts = monthly.map((m, i) => ({
+    x: cx0 + (i / Math.max(1, monthly.length - 1)) * (cx1 - cx0),
+    y: cyBot - (m.count / maxM) * (cyBot - cyTop - 10),
+    m,
+  }));
+  const lineD = smoothPath(pts);
+  const areaD = `${lineD} L${cx1},${cyBot} L${cx0},${cyBot} Z`;
+  const peakPt = pts.reduce((a, b) => (b.m.count > a.m.count ? b : a), pts[0]);
+
+  const gridLines = [0, 0.5, 1]
+    .map((f) => {
+      const gy = cyBot - f * (cyBot - cyTop - 10);
+      return `<line x1="${cx0}" y1="${gy.toFixed(1)}" x2="${cx1}" y2="${gy.toFixed(1)}" stroke="${T.grid}" stroke-dasharray="${f === 0 ? "" : "3 5"}"/>`;
+    })
+    .join("");
+
+  const xLabels = pts
+    .map((p) => {
+      const isPeak = p.m.ym === peakM.ym;
+      return `<text x="${p.x.toFixed(1)}" y="${cyBot + 22}" text-anchor="middle" font-size="10" font-weight="${isPeak ? 700 : 400}" fill="${isPeak ? T.accentBright : T.muted}">${p.m.label}</text>`;
+    })
+    .join("");
+
+  // Floating bklit-style tooltip pill anchored above peak point
+  const tipW = 112, tipX = Math.max(cx0, Math.min(cx1 - tipW, peakPt.x - tipW / 2));
+  const tipY = Math.max(132, peakPt.y - 34);
+  const tooltipSvg =
+    `<line x1="${peakPt.x.toFixed(1)}" y1="${(peakPt.y + 5).toFixed(1)}" x2="${peakPt.x.toFixed(1)}" y2="${cyBot}" stroke="${T.accentBright}" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"/>` +
+    `<circle class="ping" cx="${peakPt.x.toFixed(1)}" cy="${peakPt.y.toFixed(1)}" r="9" fill="${T.accentBright}" opacity="0.24"/>` +
+    `<circle cx="${peakPt.x.toFixed(1)}" cy="${peakPt.y.toFixed(1)}" r="4.5" fill="${T.accentBright}" stroke="${T.card}" stroke-width="2"/>` +
+    `<rect x="${tipX.toFixed(1)}" y="${tipY.toFixed(1)}" width="${tipW}" height="22" rx="6" fill="${T.tooltipBg}" stroke="${T.accent}" stroke-width="1"/>` +
+    `<text x="${(tipX + tipW / 2).toFixed(1)}" y="${(tipY + 14.5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="${T.tooltipText}">Peak: ${peakM.label} · ${peakM.count}</text>`;
 
   const styles = `
     ${ff}
     text{font-family:"JBM",monospace;}
-    @keyframes dropLoop{
-      0%{opacity:1;transform:translateY(0);}
-      76%{opacity:1;transform:translateY(0);}
-      84%{opacity:0;transform:translateY(-24px);}
-      92%{opacity:1;transform:translateY(0);}
-      100%{opacity:1;transform:translateY(0);}
-    }
-    .blk{animation:dropLoop 13s cubic-bezier(0.22,1,0.36,1) infinite;}
+    @keyframes areaPulse{0%,100%{opacity:1;}50%{opacity:0.75;}}
+    @keyframes pingAnim{0%,100%{r:7;opacity:0.28;}50%{r:13;opacity:0.06;}}
+    .ping{animation:pingAnim 2.4s ease-in-out infinite;}
+    .areaFill{animation:areaPulse 5s ease-in-out infinite;}
   `;
+
   const body = `
-    <rect x="1" y="1" width="628" height="328" rx="18" fill="${T.card}" stroke="${T.border}" stroke-width="2"/>
-    <text x="34" y="42" font-size="14" font-weight="700" fill="${T.accentBright}">STATS</text>
-    <text x="596" y="42" text-anchor="end" font-size="12" fill="${T.muted}">${esc(sampleNote)}</text>
+    <defs>
+      <linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${T.accent}" stop-opacity="0.42"/>
+        <stop offset="100%" stop-color="${T.accent}" stop-opacity="0.02"/>
+      </linearGradient>
+    </defs>
+    <rect x="1" y="1" width="628" height="350" rx="18" fill="${T.card}" stroke="${T.border}" stroke-width="2"/>
+    <text x="34" y="42" font-size="14" font-weight="700" fill="${T.accentBright}">ACTIVITY AREA</text>
+    <text x="596" y="42" text-anchor="end" font-size="11.5" fill="${T.muted}">${isSample ? "Sample data" : "bklit-style · 12 mo"}</text>
     <line x1="34" y1="56" x2="596" y2="56" stroke="${T.border}"/>
-    ${cols.join("")}
+    ${kpiSvg}
+    <line x1="34" y1="126" x2="596" y2="126" stroke="${T.border}"/>
+    ${gridLines}
+    <path class="areaFill" d="${areaD}" fill="url(#areaG)"/>
+    <path d="${lineD}" fill="none" stroke="${T.accentBright}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${tooltipSvg}
+    ${xLabels}
   `;
-  return wrapSvg(630, 330, body, styles, `GitHub stats (${mode})`);
+  return wrapSvg(630, 352, body, styles, `Activity area chart (${mode})`);
 }
 
-// ── Card 5: Languages (half width 630 x 330, 10x10 waffle w/ brand colors) ───
+// ── Card 5: bklit-ui Donut / Ring Chart + Micro Progress Bars (630 x 352) ────
 async function renderLanguages(mode) {
   const T = THEMES[mode];
   const langMap = mode === "dark" ? LANG_COLORS_DARK : LANG_COLORS_LIGHT;
@@ -618,70 +647,199 @@ async function renderLanguages(mode) {
   const langs = raw.map((l, i) => {
     const pct = i === raw.length - 1 ? remaining : Math.round((l.size / totalBytes) * 100);
     remaining -= pct;
-    return { name: l.name, pct: Math.max(0, pct), color: langMap[l.name] || T.scale[Math.max(1, 4 - i)] };
+    return { name: l.name, pct: Math.max(0, pct), color: langMap[l.name] || T.accent };
   });
-  const usedText = "LANGUAGES 1 square = 1% " + langs.map((l) => `${l.name} ${l.pct}%`).join(" ");
+  const totalLangs = ghData.languages.length;
+  const usedText = `LANGUAGES ${totalLangs} total tracked ` + langs.map((l) => `${l.name} ${l.pct}%`).join(" ");
   const ff = await fontFaceCSS(usedText);
 
-  const cells = [];
-  for (let i = 0; i < 100; i++) {
-    const row = Math.floor(i / 10);
-    const col = i % 10;
-    const x = 36 + col * 23;
-    const y = 78 + row * 23;
-    let acc = 0, fill = T.empty;
-    for (const l of langs) {
-      acc += l.pct;
-      if (i < acc) { fill = l.color; break; }
-    }
-    cells.push(
-      `<rect class="wf" style="animation-delay:${(i * 0.012).toFixed(3)}s" ` +
-      `x="${x}" y="${y}" width="19" height="19" rx="3.5" fill="${fill}"/>`
+  // Donut Ring Geometry
+  const cx = 148, cy = 204, r = 82, sw = 24;
+  const circ = 2 * Math.PI * r;
+  let offset = 0;
+  const arcs = langs.map((l, i) => {
+    const segLen = Math.max(0, (l.pct / 100) * circ - 3.5);
+    const dash = `${segLen.toFixed(2)} ${(circ - segLen).toFixed(2)}`;
+    const curOff = -offset;
+    offset += (l.pct / 100) * circ;
+    return (
+      `<circle class="arc" style="animation-delay:${(i * 0.1).toFixed(2)}s" ` +
+      `cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${l.color}" stroke-width="${sw}" ` +
+      `stroke-dasharray="${dash}" stroke-dashoffset="${curOff.toFixed(2)}" stroke-linecap="butt" ` +
+      `transform="rotate(-90 ${cx} ${cy})"/>`
     );
-  }
+  });
 
-  const legend = langs
-    .map((l, i) => {
-      const ly = 98 + i * 38;
-      return (
-        `<rect x="298" y="${ly - 11}" width="14" height="14" rx="3" fill="${l.color}"/>` +
-        `<text x="322" y="${ly}" font-size="14" font-weight="400" fill="${T.text}">${esc(l.name)}</text>` +
-        `<text x="594" y="${ly}" text-anchor="end" font-size="14" font-weight="700" fill="${T.accentBright}">${l.pct}%</text>`
-      );
-    })
-    .join("");
+  // Right: clean bklit progress-bar breakdown rows
+  const rows = langs.map((l, i) => {
+    const ry = 106 + i * 48;
+    const barW = 286;
+    const fillW = Math.max(8, (l.pct / 100) * barW);
+    return (
+      `<circle cx="304" cy="${ry - 4}" r="4.5" fill="${l.color}"/>` +
+      `<text x="318" y="${ry}" font-size="13.5" font-weight="400" fill="${T.text}">${esc(l.name)}</text>` +
+      `<text x="588" y="${ry}" text-anchor="end" font-size="13.5" font-weight="700" fill="${T.accentBright}">${l.pct}%</text>` +
+      `<rect x="300" y="${ry + 10}" width="${barW}" height="8" rx="4" fill="${T.empty}"/>` +
+      `<rect class="lbar" style="animation-delay:${(i * 0.08).toFixed(2)}s" x="300" y="${ry + 10}" width="${fillW.toFixed(1)}" height="8" rx="4" fill="${l.color}"/>`
+    );
+  });
 
   const styles = `
     ${ff}
     text{font-family:"JBM",monospace;}
-    @keyframes wfLoop{
-      0%{opacity:1;transform:scale(1);}
-      76%{opacity:1;transform:scale(1);}
-      85%{opacity:0.08;transform:scale(0.5);}
-      93%{opacity:1;transform:scale(1);}
-      100%{opacity:1;transform:scale(1);}
-    }
-    .wf{transform-box:fill-box;transform-origin:center;animation:wfLoop 13s ease-in-out infinite;}
+    @keyframes ringBreath{0%,100%{opacity:1;}50%{opacity:0.84;}}
+    .arc{animation:ringBreath 5.5s ease-in-out infinite;}
   `;
   const body = `
-    <rect x="1" y="1" width="628" height="328" rx="18" fill="${T.card}" stroke="${T.border}" stroke-width="2"/>
-    <text x="34" y="42" font-size="14" font-weight="700" fill="${T.accentBright}">LANGUAGES</text>
-    <text x="596" y="42" text-anchor="end" font-size="12" fill="${T.muted}">1 square = 1%</text>
+    <rect x="1" y="1" width="628" height="350" rx="18" fill="${T.card}" stroke="${T.border}" stroke-width="2"/>
+    <text x="34" y="42" font-size="14" font-weight="700" fill="${T.accentBright}">LANGUAGE RING</text>
+    <text x="596" y="42" text-anchor="end" font-size="11.5" fill="${T.muted}">${totalLangs} total tracked</text>
     <line x1="34" y1="56" x2="596" y2="56" stroke="${T.border}"/>
-    ${cells.join("")}
-    ${legend}
+
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${T.empty}" stroke-width="${sw}"/>
+    ${arcs.join("")}
+    <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="34" font-weight="700" fill="${T.text}">${totalLangs}</text>
+    <text x="${cx}" y="${cy + 26}" text-anchor="middle" font-size="10.5" fill="${T.muted}">LANGUAGES</text>
+
+    ${rows.join("")}
   `;
-  return wrapSvg(630, 330, body, styles, `Top languages (${mode})`);
+  return wrapSvg(630, 352, body, styles, `Language ring chart (${mode})`);
 }
 
-// ── Card 6: Streak (1280 x 296, full heatmap w/ month & weekday labels!) ─────
+// ── Card 6: NEW bklit-ui Radar + Funnel Bars + Active Gauge (1280 x 284) ─────
+async function renderRadar(mode) {
+  const T = THEMES[mode];
+  const axes = [
+    { label: "AI / ML", val: 0.90 },
+    { label: "Mobile", val: 0.84 },
+    { label: "Web / TS", val: 0.88 },
+    { label: "Data & Geo", val: 0.78 },
+    { label: "Cloud/Ops", val: 0.66 },
+    { label: "Games", val: 0.72 },
+  ];
+  const totalDays = ghData.calendar.days.length || 365;
+  const activePct = Math.round((metrics.activeDays / totalDays) * 100);
+  const usedText =
+    `ENGINEERING RADAR CAPABILITY FOCUS CADENCE GAUGE active days Peak burst longest streak ` +
+    axes.map((a) => a.label).join(" ") +
+    ` ${metrics.activeDays} ${metrics.peakDay.count} ${ghData.calendar.longestStreak.length}d ${activePct}%`;
+  const ff = await fontFaceCSS(usedText);
+
+  // Left: 6-Axis Polygon Radar Chart
+  const rcx = 230, rcy = 166, maxR = 76;
+  const poly = (scale, vals = null) =>
+    axes
+      .map((a, i) => {
+        const ang = -Math.PI / 2 + (i / axes.length) * Math.PI * 2;
+        const rr = maxR * (vals ? vals[i] : scale);
+        return `${(rcx + Math.cos(ang) * rr).toFixed(1)},${(rcy + Math.sin(ang) * rr).toFixed(1)}`;
+      })
+      .join(" ");
+
+  const rings = [0.33, 0.66, 1]
+    .map((s) => `<polygon points="${poly(s)}" fill="none" stroke="${T.grid}" stroke-dasharray="${s === 1 ? "" : "2 4"}"/>`)
+    .join("");
+  const spokes = axes
+    .map((a, i) => {
+      const ang = -Math.PI / 2 + (i / axes.length) * Math.PI * 2;
+      const x2 = rcx + Math.cos(ang) * maxR;
+      const y2 = rcy + Math.sin(ang) * maxR;
+      const lx = rcx + Math.cos(ang) * (maxR + 22);
+      const ly = rcy + Math.sin(ang) * (maxR + 18) + 4;
+      return (
+        `<line x1="${rcx}" y1="${rcy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${T.grid}"/>` +
+        `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="10.5" fill="${T.muted}">${esc(a.label)}</text>`
+      );
+    })
+    .join("");
+  const dataPoly = poly(1, axes.map((a) => a.val));
+  const dots = axes
+    .map((a, i) => {
+      const ang = -Math.PI / 2 + (i / axes.length) * Math.PI * 2;
+      const vx = rcx + Math.cos(ang) * maxR * a.val;
+      const vy = rcy + Math.sin(ang) * maxR * a.val;
+      return `<circle cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="3.8" fill="${T.accentBright}" stroke="${T.card}" stroke-width="1.5"/>`;
+    })
+    .join("");
+
+  // Middle: 3 bklit Horizontal Capability Bars (derived from real language byte totals)
+  const totalBytes = ghData.languages.reduce((a, b) => a + b.size, 0) || 1;
+  const sumLangs = (names) =>
+    Math.round(
+      (ghData.languages
+        .filter((l) => names.includes(l.name))
+        .reduce((a, b) => a + b.size, 0) / totalBytes) * 100
+    );
+  const webPct = sumLangs(["TypeScript", "JavaScript", "HTML", "CSS"]);
+  const mlPct = sumLangs(["Python", "Jupyter Notebook"]);
+  const mobilePct = Math.max(8, sumLangs(["Swift", "Kotlin", "Dart"]));
+  const bars = [
+    { label: "Web & TypeScript", pct: webPct, col: mode === "dark" ? "#38BDF8" : "#0284C7" },
+    { label: "AI / ML & Python", pct: mlPct, col: mode === "dark" ? "#3B82F6" : "#2563EB" },
+    { label: "Native Mobile (iOS/And)", pct: mobilePct, col: mode === "dark" ? "#A87FFB" : "#7F52FF" },
+  ];
+  const barSvg = bars
+    .map((b, i) => {
+      const by = 112 + i * 52;
+      const bw = 344;
+      const fw = Math.max(18, (b.pct / 100) * bw);
+      return (
+        `<text x="488" y="${by}" font-size="12.5" fill="${T.text}">${esc(b.label)}</text>` +
+        `<text x="832" y="${by}" text-anchor="end" font-size="12.5" font-weight="700" fill="${b.col}">${b.pct}%</text>` +
+        `<rect x="488" y="${by + 9}" width="${bw}" height="12" rx="6" fill="${T.empty}"/>` +
+        `<rect x="488" y="${by + 9}" width="${fw.toFixed(1)}" height="12" rx="6" fill="${b.col}"/>`
+      );
+    })
+    .join("");
+
+  // Right: bklit Semi-Circular Radial Arc Gauge (Active Days Cadence)
+  const gcx = 1072, gcy = 186, gr = 74;
+  const semiCirc = Math.PI * gr;
+  // Visually scale active-day gauge cleanly (target benchmark 120 active days/yr = full arc)
+  const gaugeFrac = Math.min(1, metrics.activeDays / 120);
+  const gLen = gaugeFrac * semiCirc;
+  const gaugeArc =
+    `<path d="M${gcx - gr},${gcy} A${gr},${gr} 0 0,1 ${gcx + gr},${gcy}" fill="none" stroke="${T.empty}" stroke-width="16" stroke-linecap="round"/>` +
+    `<path class="gArc" d="M${gcx - gr},${gcy} A${gr},${gr} 0 0,1 ${gcx + gr},${gcy}" fill="none" stroke="${T.accentBright}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${gLen.toFixed(1)} ${semiCirc.toFixed(1)}"/>`;
+
+  const styles = `
+    ${ff}
+    text{font-family:"JBM",monospace;}
+    @keyframes rPulse{0%,100%{opacity:1;}50%{opacity:0.82;}}
+    .rPoly{animation:rPulse 5s ease-in-out infinite;}
+    .gArc{animation:rPulse 4.5s ease-in-out infinite;}
+  `;
+  const body = `
+    <rect x="1" y="1" width="1278" height="282" rx="18" fill="${T.card}" stroke="${T.border}" stroke-width="2"/>
+    <text x="42" y="42" font-size="14" font-weight="700" fill="${T.accentBright}">ENGINEERING RADAR</text>
+    <text x="488" y="42" font-size="14" font-weight="700" fill="${T.accentBright}">PLATFORM MIX</text>
+    <text x="908" y="42" font-size="14" font-weight="700" fill="${T.accentBright}">CADENCE GAUGE</text>
+    <line x1="42" y1="56" x2="1238" y2="56" stroke="${T.border}"/>
+
+    ${rings}${spokes}
+    <polygon class="rPoly" points="${dataPoly}" fill="${T.accent}" fill-opacity="0.22" stroke="${T.accentBright}" stroke-width="2"/>
+    ${dots}
+
+    <line x1="458" y1="76" x2="458" y2="254" stroke="${T.border}"/>
+    ${barSvg}
+
+    <line x1="876" y1="76" x2="876" y2="254" stroke="${T.border}"/>
+    ${gaugeArc}
+    <text x="${gcx}" y="${gcy - 18}" text-anchor="middle" font-size="36" font-weight="700" fill="${T.text}">${metrics.activeDays}</text>
+    <text x="${gcx}" y="${gcy + 2}" text-anchor="middle" font-size="11" fill="${T.muted}">ACTIVE DAYS</text>
+    <text x="${gcx}" y="${gcy + 38}" text-anchor="middle" font-size="11.5" fill="${T.text}">Peak: <tspan fill="${T.accentBright}" font-weight="700">${metrics.peakDay.count}</tspan>  ·  Best: <tspan fill="${T.accentBright}" font-weight="700">${ghData.calendar.longestStreak.length}d</tspan></text>
+  `;
+  return wrapSvg(1280, 284, body, styles, `Engineering radar and gauge (${mode})`);
+}
+
+// ── Card 7: Streak Heatmap (1280 x 296 w/ month & weekday axes + legend) ─────
 async function renderStreak(mode) {
   const T = THEMES[mode];
   const cal = ghData.calendar;
   const days = cal.days;
   const ls = cal.longestStreak;
   const cs = cal.currentStreak;
-  const usedText = `CONTRIBUTION STREAK TOTAL (12 MO) CURRENT LONGEST days Mon Wed Fri ${MONTH_NAMES.join(" ")} ${cal.total} ${cs.length} ${ls.length} ${cs.start ?? ""} ${cs.end ?? ""} ${ls.start ?? ""} ${ls.end ?? ""}`;
+  const usedText = `CONTRIBUTION STREAK LESS MORE TOTAL (12 MO) CURRENT LONGEST days Mon Wed Fri ${MONTH_NAMES.join(" ")} ${cal.total} ${cs.length} ${ls.length} ${cs.start ?? ""} ${cs.end ?? ""} ${ls.start ?? ""} ${ls.end ?? ""}`;
   const ff = await fontFaceCSS(usedText);
 
   const firstDt = new Date(days[0].date + "T00:00:00Z");
@@ -733,18 +891,17 @@ async function renderStreak(mode) {
     )
     .join("");
 
+  const legend =
+    `<text x="72" y="252" font-size="10" fill="${T.muted}">LESS</text>` +
+    T.scale.map((c, i) => `<rect x="${108 + i * 16}" y="242" width="12" height="12" rx="2.6" fill="${c}"/>`).join("") +
+    `<text x="194" y="252" font-size="10" fill="${T.muted}">MORE</text>`;
+
   const csDates = cs.start ? `${cs.start} → ${cs.end}` : "no active streak";
   const lsDates = ls.start ? `${ls.start} → ${ls.end}` : "—";
   const styles = `
     ${ff}
     text{font-family:"JBM",monospace;}
-    @keyframes stkPulse{
-      0%{opacity:1;}
-      60%{opacity:1;}
-      76%{opacity:0.3;}
-      90%{opacity:1;}
-      100%{opacity:1;}
-    }
+    @keyframes stkPulse{0%,60%,90%,100%{opacity:1;}76%{opacity:0.3;}}
     .stk{animation:stkPulse 11s ease-in-out infinite;}
   `;
   const body = `
@@ -755,6 +912,7 @@ async function renderStreak(mode) {
     ${monthLabels.join("")}
     ${dayLabels}
     ${squares.join("")}
+    ${legend}
     <line x1="912" y1="80" x2="912" y2="262" stroke="${T.border}"/>
 
     <text x="944" y="106" font-size="12" fill="${T.muted}">TOTAL (12 MO)</text>
@@ -773,7 +931,7 @@ async function renderStreak(mode) {
   return wrapSvg(1280, 296, body, styles, `Contribution streak (${mode})`);
 }
 
-// ── Card 7: Projects heading + 4 half-width cards ────────────────────────────
+// ── Card 8: Projects heading + 4 half-width cards ────────────────────────────
 async function renderProjectsHeading(mode) {
   const T = THEMES[mode];
   const ff = await fontFaceCSS("SELECTED PROJECTS 4 featured repos ↗");
@@ -792,7 +950,6 @@ async function renderProjectCard(proj, mode) {
   const ff = await fontFaceCSS(usedText);
   const dot = langMap[proj.language] || T.accentBright;
 
-  // Strict word-order 2-line wrap
   const words = proj.description.split(" ");
   let l1 = "", l2 = "", onLine1 = true;
   for (const w of words) {
@@ -816,7 +973,6 @@ async function renderProjectCard(proj, mode) {
     })
     .join("");
 
-  const styles = `${ff}\ntext{font-family:"JBM",monospace;}`;
   const body = `
     <rect x="1" y="1" width="628" height="186" rx="16" fill="${T.card}" stroke="${T.border}" stroke-width="2"/>
     <rect x="34" y="1" width="52" height="4" rx="2" fill="${dot}"/>
@@ -828,28 +984,29 @@ async function renderProjectCard(proj, mode) {
     <circle cx="496" cy="150" r="5" fill="${dot}"/>
     <text x="510" y="154" font-size="12.5" fill="${T.text}">${esc(proj.language)}</text>
   `;
-  return wrapSvg(630, 188, body, styles, `${proj.name} (${mode})`);
+  return wrapSvg(630, 188, body, `${ff}\ntext{font-family:"JBM",monospace;}`, `${proj.name} (${mode})`);
 }
 
-// ── Card 8: Link buttons (4 quarter-width, ORIGINAL brand logos!) ────────────
+// ── Card 9: 3 balanced Link buttons (NO redundant GitHub link!) ──────────────
 async function renderLinkCard(link, mode) {
   const T = THEMES[mode];
   const ff = await fontFaceCSS(link.label + " ↗");
   const info = getIconInfo(link.slug);
   const brandHex = (mode === "dark" ? link.darkHex : link.lightHex) || (info ? `#${info.hex}` : T.accentBright);
   const iconSvg = info
-    ? `<g transform="translate(28, 25) scale(1.0)"><path d="${info.path}" fill="${brandHex}"/></g>`
+    ? `<g transform="translate(36, 25) scale(1.0)"><path d="${info.path}" fill="${brandHex}"/></g>`
     : "";
   const body = `
-    <rect x="1" y="1" width="303" height="72" rx="14" fill="${T.card}" stroke="${T.border}" stroke-width="2"/>
+    <rect x="1" y="1" width="408" height="72" rx="14" fill="${T.card}" stroke="${T.border}" stroke-width="2"/>
+    <rect x="36" y="1" width="42" height="3" rx="1.5" fill="${brandHex}" opacity="0.85"/>
     ${iconSvg}
-    <text x="68" y="43" font-size="16" font-weight="700" fill="${T.text}">${esc(link.label)}</text>
-    <text x="278" y="43" text-anchor="end" font-size="15" fill="${T.accentBright}">↗</text>
+    <text x="76" y="43" font-size="16" font-weight="700" fill="${T.text}">${esc(link.label)}</text>
+    <text x="378" y="43" text-anchor="end" font-size="15" fill="${T.accentBright}">↗</text>
   `;
-  return wrapSvg(305, 74, body, `${ff}\ntext{font-family:"JBM",monospace;}`, `${link.label} link (${mode})`);
+  return wrapSvg(410, 74, body, `${ff}\ntext{font-family:"JBM",monospace;}`, `${link.label} link (${mode})`);
 }
 
-// ── Card 9: Footer ("git push origin main" -> squares fill -> up-to-date) ────
+// ── Card 10: Footer ("git push origin main" -> squares fill -> up-to-date) ───
 async function renderFooter(mode) {
   const T = THEMES[mode];
   const ff = await fontFaceCSS("$ git push origin main Everything up-to-date");
@@ -865,13 +1022,7 @@ async function renderFooter(mode) {
   const styles = `
     ${ff}
     text{font-family:"JBM",monospace;}
-    @keyframes pbLoop{
-      0%{opacity:1;}
-      72%{opacity:1;}
-      82%{opacity:0.06;}
-      92%{opacity:1;}
-      100%{opacity:1;}
-    }
+    @keyframes pbLoop{0%,72%,92%,100%{opacity:1;}82%{opacity:0.06;}}
     .pb{animation:pbLoop 11s ease-in-out infinite;}
   `;
   const body = `
@@ -887,14 +1038,19 @@ function picture(name, width, alt) {
   return `<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/${name}-dark.svg" /><img src="./profile/cards/${name}-light.svg" width="${width}" alt="${esc(alt)}" /></picture>`;
 }
 
-// ── Render all light & dark SVGs ─────────────────────────────────────────────
+// ── Clean stale link-3 files & render all light & dark SVGs ──────────────────
 await fs.mkdir(cardsDir, { recursive: true });
+for (const stale of ["link-3-dark.svg", "link-3-light.svg"]) {
+  await fs.rm(path.join(cardsDir, stale), { force: true });
+}
+
 for (const mode of ["light", "dark"]) {
   await fs.writeFile(path.join(cardsDir, `header-${mode}.svg`), await renderHeader(mode), "utf8");
   await fs.writeFile(path.join(cardsDir, `about-${mode}.svg`), await renderAbout(mode), "utf8");
   await fs.writeFile(path.join(cardsDir, `stack-${mode}.svg`), await renderStack(mode), "utf8");
   await fs.writeFile(path.join(cardsDir, `stats-${mode}.svg`), await renderStats(mode), "utf8");
   await fs.writeFile(path.join(cardsDir, `languages-${mode}.svg`), await renderLanguages(mode), "utf8");
+  await fs.writeFile(path.join(cardsDir, `radar-${mode}.svg`), await renderRadar(mode), "utf8");
   await fs.writeFile(path.join(cardsDir, `streak-${mode}.svg`), await renderStreak(mode), "utf8");
   await fs.writeFile(path.join(cardsDir, `projects-heading-${mode}.svg`), await renderProjectsHeading(mode), "utf8");
   for (let i = 0; i < config.projects.length; i++) {
@@ -914,27 +1070,24 @@ for (const mode of ["light", "dark"]) {
   await fs.writeFile(path.join(cardsDir, `footer-${mode}.svg`), await renderFooter(mode), "utf8");
 }
 
-const readme = `<!-- Electric Cobalt & Glacier Blue square-grid profile cards rendered by profile/render.mjs
+const readme = `<!-- Electric Cobalt & Glacier Blue bklit-ui inspired profile cards rendered by profile/render.mjs
      and auto-refreshed daily by .github/workflows/profile-cards.yml (GitHub Actions).
      Edit only profile/config.json to customize text, stack, projects, or links. -->
 <div align="center">
 ${picture("header", "100%", `${config.fullName} — ${config.role}`)}<br/>
 ${picture("about", "100%", "About me as a git log --graph")}<br/>
 ${picture("stack", "100%", "Tech stack tiles with original brand logos")}<br/>
-${picture("stats", "49%", "GitHub stats towers")} &nbsp; ${picture("languages", "49%", "Language waffle grid")}<br/>
+${picture("stats", "49%", "Activity area chart and GitHub KPIs")} &nbsp; ${picture("languages", "49%", "Language donut ring chart")}<br/>
+${picture("radar", "100%", "Engineering radar, platform mix, and cadence gauge")}<br/>
 ${picture("streak", "100%", "Full-year contribution streak heatmap")}<br/>
 ${picture("projects-heading", "100%", "Selected projects")}<br/>
 <a href="${config.projects[0].url}">${picture("project-0", "49%", config.projects[0].name)}</a> &nbsp; <a href="${config.projects[1].url}">${picture("project-1", "49%", config.projects[1].name)}</a><br/>
 <a href="${config.projects[2].url}">${picture("project-2", "49%", config.projects[2].name)}</a> &nbsp; <a href="${config.projects[3].url}">${picture("project-3", "49%", config.projects[3].name)}</a><br/>
-<a href="${config.links[0].url}">${picture("link-0", "23.5%", config.links[0].label)}</a> &nbsp; <a href="${config.links[1].url}">${picture("link-1", "23.5%", config.links[1].label)}</a> &nbsp; <a href="${config.links[2].url}">${picture("link-2", "23.5%", config.links[2].label)}</a> &nbsp; <a href="${config.links[3].url}">${picture("link-3", "23.5%", config.links[3].label)}</a><br/>
+<a href="${config.links[0].url}">${picture("link-0", "32%", config.links[0].label)}</a> &nbsp; <a href="${config.links[1].url}">${picture("link-1", "32%", config.links[1].label)}</a> &nbsp; <a href="${config.links[2].url}">${picture("link-2", "32%", config.links[2].label)}</a><br/>
 ${picture("footer", "100%", "git push origin main — Everything up-to-date")}
 </div>
-
-<p align="center">
-  <sub>Interactive hover bonus: <a href="https://raj1952.github.io/Raj1952/">Open Magnetic ASCII Particle Lab ↗</a></sub>
-</p>
 `;
 
 await fs.writeFile(path.join(rootDir, "README.md"), readme, "utf8");
 const files = await fs.readdir(cardsDir);
-console.log(`Rendered ${files.length} Glacier Cobalt SVGs (light + dark) + README.md [source=${ghData.source}]`);
+console.log(`Rendered ${files.length} bklit-ui inspired SVGs (light + dark) + README.md [source=${ghData.source}]`);

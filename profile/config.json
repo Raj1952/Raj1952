@@ -72,7 +72,6 @@
   ],
   "links": [
     { "label": "Instagram", "slug": "instagram", "url": "https://instagram.com/rajvardhan_jagtap_", "darkHex": "#FF2E7E", "lightHex": "#E4405F" },
-    { "label": "GitHub", "slug": "github", "url": "https://github.com/Raj1952", "darkHex": "#F1F5F9", "lightHex": "#181717" },
     { "label": "LinkedIn", "slug": "linkedin", "url": "https://www.linkedin.com/in/rajvardhanjagtap/", "darkHex": "#3B9EFF", "lightHex": "#0A66C2" },
     { "label": "Email", "slug": "gmail", "url": "mailto:rajjagtap20320@gmail.com", "darkHex": "#FF5B4D", "lightHex": "#EA4335" }
   ]
